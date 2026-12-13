@@ -168,7 +168,7 @@ body.touch .kb{display:none}
     <section class="scr" id="s-shop" hidden>
       <h2>Dielňa</h2>
       <p>Za hviezdičky si vylepši zbrane hrdinov. Máš <b id="shop-st">0</b> hviezdičiek.</p>
-      <p class="help">Novinka: čarovná truhla za 200 ★ posilní všetky kúzla. Kúzelné kamene: kúp zbrani kameň a klikni naň, aby ho zbraň nosila. Ohnivý zlobivcov podpáli, ľadový ich spomalí a bleskový preskočí na ďalšieho zlobivca. Fungujú v Príbehu a v Nekonečných vlnách.</p>
+      <p class="help">Novinka: čarovná truhla za 200 ★ posilní kúzlo jedného náhodného hrdinu. Kúzelné kamene: kúp zbrani kameň a klikni naň, aby ho zbraň nosila. Ohnivý zlobivcov podpáli, ľadový ich spomalí a bleskový preskočí na ďalšieho zlobivca. Fungujú v Príbehu a v Nekonečných vlnách.</p>
       <div id="chestbox"></div>
       <div class="grid" id="shop"></div>
       <button class="big alt" id="b-sback">Späť</button>
@@ -358,9 +358,9 @@ let wlv={},prog=1,total=0;for(const k in WEAPONS)wlv[k]=1;
 try{Object.assign(wlv,JSON.parse(localStorage.getItem('rozpravkova-arena-zbrane')||'{}'));total=+localStorage.getItem('rozpravkova-arena-hviezdy')||0;prog=+localStorage.getItem('rozpravkova-arena-levely')||1}catch(e){}
 const save=()=>{try{localStorage.setItem('rozpravkova-arena-zbrane',JSON.stringify(wlv));localStorage.setItem('rozpravkova-arena-hviezdy',total);localStorage.setItem('rozpravkova-arena-levely',prog)}catch(e){}};
 const cost=lv=>lv*15;
-let chest=localStorage.getItem('rozpravkova-arena-truhla')==='1';const CHEST_COST=200;
-const SPX=p=>chest&&p&&p.ctrl!=='bot'?2.5:1;
-const saveChest=()=>{try{localStorage.setItem('rozpravkova-arena-truhla',chest?'1':'0')}catch(e){}};
+let chestH=[];try{const v=localStorage.getItem('rozpravkova-arena-truhla');if(v==='1')chestH=[Object.keys(HEROES)[Math.random()*Object.keys(HEROES).length|0]];else chestH=JSON.parse(v||'[]')||[]}catch(e){chestH=[]}const CHEST_COST=200;
+const SPX=p=>p&&p.ctrl!=='bot'&&chestH.includes(p.id)?2.5:1;
+const saveChest=()=>{try{localStorage.setItem('rozpravkova-arena-truhla',JSON.stringify(chestH))}catch(e){}};saveChest();
 const FOENAME={wolf:'vlkov',mouse:'myšiek',hrib:'hríbov',vrana:'vrán',sliz:'želé',skriatok:'škriatkov',duch:'strašidielok',snehuliak:'snehuliačikov',jezko:'ježkov'};
 const GEMS={fire:{name:'Ohnivý',col:'#ff7a3d',cost:30},ice:{name:'Ľadový',col:'#7cc8f5',cost:30},zap:{name:'Bleskový',col:'#ffd84a',cost:40}};
 let gems={};try{gems=JSON.parse(localStorage.getItem('rozpravkova-arena-kamene'))||{}}catch(e){}
@@ -1658,13 +1658,15 @@ function drawChestIcon(c,x,y,s,t){c.save();c.translate(x,y);c.scale(s,s);ell(c,0
   c.fillStyle='#8a4fbf';c.beginPath();c.roundRect(-18,-6,36,20,5);c.fill();c.fillStyle='#b07ad8';c.beginPath();c.roundRect(-18,-15,36,11,5);c.fill();
   c.fillStyle='#ffd84a';c.fillRect(-3,-15,6,29);c.fillRect(-18,-6,36,3);circ(c,0,-2,3.5,'#ffd84a');circ(c,0,-2,1.5,'#8a4fbf');
   for(let i=0;i<4;i++){const a=t*2+i*1.6;c.fillStyle='#fff6b0';starPath(c,Math.cos(a)*24,-6+Math.sin(a)*14,3.5,t*3);c.fill()}c.restore()}
+let chestMsg='';
 function shop(){
   $('shop-st').textContent=total;
-  $('chestbox').innerHTML=`<div class="pick chestc"><canvas width="240" height="150" style="width:120px;height:75px"></canvas><b>Čarovná truhla</b><small>Všetky kúzla hrdinov budú o 150 % silnejšie, teda 2,5-krát: viac škody, dlhšie trvanie a viac striel. Platí pre všetkých hrdinov naraz.</small>${chest?'<small><b>Truhla je tvoja! Kúzla sú silnejšie ✓</b></small>':`<button class="buy" id="b-chest" ${total<CHEST_COST?'disabled':''}>Kúpiť za ${CHEST_COST} ★</button>`}</div>`;
+  {const left=Object.keys(HEROES).filter(k=>!chestH.includes(k));
+  $('chestbox').innerHTML=`<div class="pick chestc"><canvas width="240" height="150" style="width:120px;height:75px"></canvas><b>Čarovná truhla</b><small>Otvor truhlu a z nej vypadne kúzlo pre jedného náhodného hrdinu. Jeho kúzlo bude o 150 % silnejšie, teda 2,5-krát.</small>${chestMsg?`<small style="color:#b8860b"><b>${chestMsg}</b></small>`:''}${chestH.length?`<small>Posilnení hrdinovia: ${chestH.map(k=>SHORT[k]).join(', ')}</small>`:''}${left.length?`<button class="buy" id="b-chest" ${total<CHEST_COST?'disabled':''}>Otvoriť za ${CHEST_COST} ★</button>`:'<small><b>Všetci hrdinovia majú silnejšie kúzlo ✓</b></small>'}</div>`}
   {const c=$('chestbox').querySelector('canvas').getContext('2d');c.scale(2,2);drawChestIcon(c,60,42,1.6,menuT)}
-  if($('b-chest'))$('b-chest').onclick=()=>{if(chest||total<CHEST_COST)return;total-=CHEST_COST;chest=true;save();saveChest();S.win();shop()};
+  if($('b-chest'))$('b-chest').onclick=()=>{const left=Object.keys(HEROES).filter(k=>!chestH.includes(k));if(!left.length||total<CHEST_COST)return;total-=CHEST_COST;const h=left[Math.random()*left.length|0];chestH.push(h);chestMsg='Z truhly padlo kúzlo pre: '+HEROES[h].name+'!';save();saveChest();S.win();shop()};
   $('shop').innerHTML=Object.entries(HEROES).map(([k,h])=>{const w=h.w,lv=wlv[w],wd=WEAPONS[w],pk=wd.perk[lv+1];
-    return `<div class="pick" data-w="${w}"><canvas width="240" height="200"></canvas><b>${wd.name}</b><small>${h.name}</small><span class="lv" aria-label="úroveň ${lv} z 5">${'●'.repeat(lv)}${'○'.repeat(5-lv)}</span><small>${lv>=5?'Najvyššia úroveň!':'Ďalšia úroveň: silnejšia a rýchlejšia'+(pk?', '+pk:'')}</small>${lv>=5?'':`<button class="buy" data-w="${w}" ${total<cost(lv)?'disabled':''}>Vylepšiť za ${cost(lv)} ★</button>`}<div class="gemh">Kúzelné kamene:</div><div class="gems">${Object.entries(GEMS).map(([g,d])=>{const own=gems[w]&&gems[w].have&&gems[w].have.includes(g),on=gemOf(w)===g;return `<button class="gem" data-w="${w}" data-g="${g}" aria-pressed="${on}" ${!own&&total<d.cost?'disabled':''}><i style="background:${d.col}"></i>${d.name}${own?(on?' ✓':''):' '+d.cost+' ★'}</button>`}).join('')}</div></div>`}).join('');
+    return `<div class="pick" data-w="${w}"><canvas width="240" height="200"></canvas><b>${wd.name}</b><small>${h.name}</small>${chestH.includes(k)?'<small style="color:#b8860b"><b>✦ Kúzlo 2,5× silnejšie</b></small>':''}<span class="lv" aria-label="úroveň ${lv} z 5">${'●'.repeat(lv)}${'○'.repeat(5-lv)}</span><small>${lv>=5?'Najvyššia úroveň!':'Ďalšia úroveň: silnejšia a rýchlejšia'+(pk?', '+pk:'')}</small>${lv>=5?'':`<button class="buy" data-w="${w}" ${total<cost(lv)?'disabled':''}>Vylepšiť za ${cost(lv)} ★</button>`}<div class="gemh">Kúzelné kamene:</div><div class="gems">${Object.entries(GEMS).map(([g,d])=>{const own=gems[w]&&gems[w].have&&gems[w].have.includes(g),on=gemOf(w)===g;return `<button class="gem" data-w="${w}" data-g="${g}" aria-pressed="${on}" ${!own&&total<d.cost?'disabled':''}><i style="background:${d.col}"></i>${d.name}${own?(on?' ✓':''):' '+d.cost+' ★'}</button>`}).join('')}</div></div>`}).join('');
   for(const d of $('shop').querySelectorAll('.pick')){const c=d.querySelector('canvas').getContext('2d');c.scale(2,2);drawWeaponIcon(c,d.dataset.w,60,50,2.6,.3)}
   for(const b of $('shop').querySelectorAll('.gem'))b.onclick=()=>{const w=b.dataset.w,g=b.dataset.g,G2=gems[w]=gems[w]||{have:[],on:null};if(!G2.have.includes(g)){if(total<GEMS[g].cost)return;total-=GEMS[g].cost;G2.have.push(g);save();S.card()}else S.click();G2.on=G2.on===g&&G2.have.length&&b.getAttribute('aria-pressed')==='true'?null:g;saveGems();shop()};
   for(const b of $('shop').querySelectorAll('.buy'))b.onclick=()=>{const w=b.dataset.w,c=cost(wlv[w]);if(total<c||wlv[w]>=5)return;total-=c;wlv[w]++;save();S.card();shop()};
@@ -1704,7 +1706,7 @@ $('b-hback').onclick=()=>{S.click();showTitle()};
 $('b-hgo').onclick=()=>{audio();S.click();newHide()};
 $('b-dback').onclick=()=>{S.click();showTitle()};
 $('b-dgo').onclick=()=>{audio();S.click();newDuel()};
-$('b-shop').onclick=()=>{audio();S.click();shop();show('s-shop')};
+$('b-shop').onclick=()=>{audio();S.click();chestMsg='';shop();show('s-shop')};
 $('b-sback').onclick=()=>{S.click();showTitle()};
 $('b-intro').onclick=()=>{S.click();introCue=0;startIntro()};
 $('skip').onclick=()=>endIntro();
@@ -1719,7 +1721,7 @@ if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches
 let cheatBuf='';
 $('codef').onsubmit=e=>{e.preventDefault();audio();const v=$('codei').value.toUpperCase().replace(/\s+/g,''),m=$('codem');
   if(v==='JONASISGOOOD'){cheat();m.textContent='Kód funguje!';m.style.color='#2f9e44';$('codei').value=''}else{S.click();m.textContent=v?'Nesprávny kód':'';m.style.color='#e8434b'}};
-function cheat(){chest=true;saveChest();for(const k in WEAPONS){wlv[k]=5;const g=gems[k]=gems[k]||{have:[],on:null};g.have=Object.keys(GEMS);if(!g.on)g.on='fire'}save();saveGems();S.win();
+function cheat(){chestH=Object.keys(HEROES);saveChest();for(const k in WEAPONS){wlv[k]=5;const g=gems[k]=gems[k]||{have:[],on:null};g.have=Object.keys(GEMS);if(!g.on)g.on='fire'}save();saveGems();S.win();
   let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#fff6b0;color:#4a2238;border:3px solid #e6a817;border-radius:18px;padding:14px 22px;font:600 22px Fredoka,sans-serif;z-index:99;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.2)';document.body.appendChild(t)}
   t.textContent='Tajný kód! Všetky zbrane majú najvyššiu úroveň, všetky kúzelné kamene aj čarovná truhla sú odomknuté.';t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,3500);
   if(!$('s-shop').hidden)shop()}
