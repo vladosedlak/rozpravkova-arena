@@ -1400,7 +1400,7 @@ function updateArena(dt){
 
 /* ---------- SCHOVÁVAČKA ---------- */
 let hidePick=['ciap','mysiak'];
-const HIDE_T=60,HIDE_CNT=5,HIDE_R=4,FOG0=160,FOG1=290;
+const HIDE_T=60,HIDE_CNT=20,HIDE_R=4,FOG0=160,FOG1=290;
 function newHide(){
   const map=pickMap==='random'?Object.keys(MAPS)[Math.random()*4|0]:pickMap;
   G={kind:'hide',arena:true,coop:true,t:0,state:'play',ps:[],shots:[],eshots:[],enemies:[],parts:[],picks:[],swings:[],banner:null,shake:0,freeze:0,after:null,score:[0,0],round:0,cams:[null,null],hb:[]};
@@ -1697,7 +1697,7 @@ function drawHide(){
     if(seeker&&G.count<=0){const g=ctx.createRadialGradient(sk.x,sk.y,FOG0,sk.x,sk.y,FOG1);g.addColorStop(0,'rgba(16,22,34,0)');g.addColorStop(1,'rgba(16,22,34,.94)');ctx.fillStyle=g;ctx.fillRect(c.x-20,c.y-20,W/2+40,H+40)}
     ctx.restore();
     ctx.save();ctx.beginPath();ctx.rect(ox,0,W/2,H);ctx.clip();const mx=ox+W/4;
-    if(seeker&&G.count>0){ctx.fillStyle='#281432';ctx.fillRect(ox,0,W/2,H);txt('Hráč '+(v+1)+' počíta...',mx,H/2-60,30);txt(String(Math.max(1,Math.ceil(G.count))),mx,H/2+10,90,'#ffd84a');txt('Zavri oči a nepozeraj vedľa!',mx,H/2+80,17,'#fff6b0')}
+    if(seeker&&G.count>0){ctx.fillStyle='#281432';ctx.fillRect(ox,0,W/2,H);txt('Hráč '+(v+1)+' počíta...',mx,H/2-60,30);txt(String(clamp(Math.floor(HIDE_CNT-G.count)+1,1,HIDE_CNT)),mx,H/2+10,90,'#ffd84a');txt('počíta do '+HIDE_CNT,mx,H/2+56,14,'#fff6b0');txt('Zavri oči a nepozeraj vedľa!',mx,H/2+90,17,'#fff6b0')}
     txt('Hráč '+(v+1)+(seeker?' · hľadá':' · schováva sa'),ox+14,22,17,'#fff','left',TCOL[v]);
     {const tl=Math.max(0,Math.ceil(G.timeLeft));txt((tl/60|0)+':'+String(tl%60).padStart(2,'0'),ox+W/2-14,22,20,tl<=10?'#ffb3b3':'#fff','right')}
     if(seeker&&G.count<=0){const[lb,cl]=dist<260?['Horí!','#ff6a3d']:dist<480?['Teplo','#ffb347']:dist<800?['Vlažno','#ffe08a']:['Zima','#9fd8ff'];txt(lb,mx,58,24,cl)}
