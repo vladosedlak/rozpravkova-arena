@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rozprávková aréna</title>
-<meta name="claude:search" content="Rozprávková aréna je jednoduchá a milá bojovka do prehliadača s pohľadom zhora pre deti. Hráč si vyberie rozprávkového hrdinu (Červená čiapočka s košíkom, Janko Hraško s prakom, Kocúr v čižmách, Rapunzel, Snehulienka, Janíčko, Valibuk) a prechádza 8 levelov na štyroch mapách s bossmi ako vlk, ježibaba a drak. Má aj režim Posledný hrdina (sólo, duo, trio s počítačovými hráčmi), súboj 1 v 1, Dielňu na vylepšovanie zbraní, úvodnú animáciu, hudbu a dotykové ovládanie pre mobil.">
+<title>Debaboble</title>
+<meta name="claude:search" content="Debaboble je jednoduchá a milá bojovka do prehliadača s pohľadom zhora pre deti. Hráč si vyberie rozprávkového hrdinu (Červená čiapočka s košíkom, Janko Hraško s prakom, Kocúr v čižmách, Rapunzel, Snehulienka, Janíčko, Valibuk) a prechádza 8 levelov na štyroch mapách s bossmi ako vlk, ježibaba a drak. Má aj režim Posledný hrdina (sólo, duo, trio s počítačovými hráčmi), súboj 1 v 1, Dielňu na vylepšovanie zbraní, úvodnú animáciu, hudbu a dotykové ovládanie pre mobil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
@@ -85,7 +85,7 @@ body.touch .kb{display:none}
 </head>
 <body>
 <header>
-  <h1>Rozprávková aréna</h1>
+  <h1>Debaboble</h1>
   <div class="tg">
     <button class="tb" id="bf" hidden>Celá obrazovka</button>
     <button class="tb" id="bm" aria-pressed="true">Hudba</button>
@@ -97,7 +97,7 @@ body.touch .kb{display:none}
   <canvas id="cv" aria-label="Herná plocha"></canvas>
   <div id="ov">
     <section class="scr" id="s-title" hidden>
-      <p class="ttl">Rozprávková aréna</p>
+      <p class="ttl">Debaboble</p>
       <p id="tagline">Zlobivci rozhádzali kvety a kradnú koláče! Vyber si rozprávkového hrdinu a zažeň ich preč.</p>
       <button class="big" id="b-story">Príbeh</button>
       <button class="big alt" id="b-show">Aréna</button>
@@ -1468,7 +1468,7 @@ const QUIZ=[
  ['Ktorá krajina NEsusedí so Slovenskom?',['Nemecko','Rakúsko','Poľsko','Maďarsko']]
 ];
 const QUIZG=[
- ['Koľko hrdinov je v Rozprávkovej aréne?',['16','12','8','20']],
+ ['Koľko hrdinov je v hre Debaboble?',['16','12','8','20']],
  ['Akou zbraňou bojuje Rapunzel?',['zlatým vrkočom','luk','košíkom','palicou']],
  ['Čo robí kúzlo Rapunzel?',['zlobivci zaspia','vyrastie fazuľa','privolá lastovičku','ochráni ju zrkadielko']],
  ['Akou zbraňou bojuje Červená čiapočka?',['košíkom','jablkami','prakom','mečom']],
@@ -1784,7 +1784,7 @@ function drawIntro(){
     {const ids=Object.keys(HEROES),n=ids.length,sp=Math.min(120,(W-80)/(n-1)),sc=2*Math.min(1,sp/100);ids.forEach((id,i)=>{const d=clamp((s-i*.18)/.6,0,1),x=W/2+(i-(n-1)/2)*sp,y=H+60-(H/2+20)*(1-(1-d)*(1-d))+(i%2)*40;if(d>0){drawHero(ctx,id,x,y,sc,t,1,d<1);if(d>=1)txt(SHORT[id],x,y+24*sc,13)}})}}
   else{const s=t-11.8,k=Math.min(1,s/.5),b=1+Math.sin(Math.min(1,s/.6)*Math.PI)*.15;
     {const ids=Object.keys(HEROES),n=ids.length,sp=Math.min(120,(W-80)/(n-1)),sc=2*Math.min(1,sp/100);ids.forEach((id,i)=>drawHero(ctx,id,W/2+(i-(n-1)/2)*sp,H-120+Math.sin(t*4+i)*4+(i%2)*30,sc,t+i,1,false))}
-    ctx.save();ctx.translate(W/2,H/2-60);ctx.scale(k*b,k*b);txt('Rozprávková aréna',0,0,72,'#fff','center','#e8434b');ctx.restore();
+    ctx.save();ctx.translate(W/2,H/2-60);ctx.scale(k*b,k*b);txt('Debaboble',0,0,72,'#fff','center','#e8434b');ctx.restore();
     for(let i=0;i<30;i++){const a=i*2.4,r=s*260;ctx.fillStyle=['#ffd84a','#ff8aa5','#9fd8ff','#c6a8ff'][i%4];starPath(ctx,W/2+Math.cos(a)*r,H/2-60+Math.sin(a)*r*.6+s*s*30,5,t*3+i);ctx.fill()}}
   ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(0,H-6,W*(t/INTRO_LEN),6);
 }
