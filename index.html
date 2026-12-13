@@ -80,6 +80,8 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(74,34,56,.22)
 body.touch .kb{display:none}
 @media(max-width:600px){.scr{padding:14px}.pick canvas{width:96px;height:80px}.big{font-size:19px;padding:8px 24px;min-height:48px}}
 @media(max-height:560px){header{padding:2px 10px}h1{font-size:19px}.tb{min-height:36px;padding:3px 10px}#stage{padding:0 6px 6px}.scr{padding:12px;border-radius:20px}.ttl{font-size:30px}h2{font-size:22px}.pick canvas{width:80px;height:66px}.pick small{font-size:12px}.bars{display:none}.big{font-size:17px;padding:6px 20px;min-height:44px;margin:4px}.opt{min-height:40px;padding:4px 10px}#skip{right:14px;bottom:14px}}
+body.touch.playing header{display:none}
+@media(orientation:landscape){body.touch.playing #stage{padding:0}body.touch.playing canvas#cv{border-radius:0;box-shadow:none}}
 @media(prefers-reduced-motion:reduce){.pick[aria-pressed=true]{transform:none}}
 </style>
 </head>
@@ -92,7 +94,7 @@ body.touch .kb{display:none}
     <button class="tb" id="bs" aria-pressed="true">Zvuky</button>
   </div>
 </header>
-<div id="rot">Otoč telefón na šírku, hrá sa tak lepšie.</div>
+<div id="rot">Na šírku vidíš viac, ale hrať sa dá aj na výšku.</div>
 <main id="stage">
   <canvas id="cv" aria-label="Herná plocha"></canvas>
   <div id="ov">
@@ -230,7 +232,7 @@ body.touch .kb{display:none}
 </main>
 <script>
 {
-const W=960,H=600,MK=1.6,MW=Math.round(W*MK),MH=Math.round(H*MK),B={x0:46,y0:54,x1:MW-46,y1:MH-40};
+let W=960,H=600;const MK=1.6,MW=1536,MH=960,B={x0:46,y0:54,x1:MW-46,y1:MH-40};
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,TAU=Math.PI*2;
 let dpr=1;
@@ -1516,7 +1518,7 @@ function quizEnd(){$('qz-a').innerHTML='';const p=qz.ok*10;$('qz-n').textContent
 
 /* ---------- VYKRESLENIE ---------- */
 let menuT=0,intro=null;
-function txt(s,x,y,size,col='#fff',align='center',stroke='#4a2238'){ctx.font='600 '+size+'px Fredoka,system-ui,sans-serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=size/5;ctx.strokeStyle=stroke;ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)}
+function txt(s,x,y,size,col='#fff',align='center',stroke='#4a2238'){ctx.font='600 '+size+'px Fredoka,system-ui,sans-serif';if(size>16){const mw=ctx.measureText(s).width;if(mw>W-30){size=Math.max(12,size*(W-30)/mw);ctx.font='600 '+size+'px Fredoka,system-ui,sans-serif'}}ctx.textAlign=align;ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=size/5;ctx.strokeStyle=stroke;ctx.strokeText(s,x,y);ctx.fillStyle=col;ctx.fillText(s,x,y)}
 function drawSwings(){
   for(const sw of G.swings){const q=sw.p;
     if(sw.kind==='arm'){const pr=1-sw.t/sw.max,len=sw.range*Math.sin(pr*Math.PI),c=Math.cos(sw.a),sn=Math.sin(sw.a),ex=q.x+c*len,ey=q.y-8+sn*len;
@@ -1704,7 +1706,7 @@ function drawHide(){
   }
   ctx.fillStyle='#fff';ctx.fillRect(W/2-3,0,6,H);ctx.fillStyle='rgba(74,34,56,.5)';ctx.fillRect(W/2-1,0,2,H);
   {const x=W/2,y=H-44;ctx.fillStyle='rgba(74,34,56,.75)';ctx.beginPath();ctx.roundRect(x-50,y-16,100,48,14);ctx.fill();txt(G.score[0]+' : '+G.score[1],x,y,22);txt('Kolo '+G.round+'/'+HIDE_R,x,y+20,12,'#fff6b0')}
-  if(touchMode)tButton(W/2,H-30,20,'II',pause);
+  if(touchMode)tButton(W/2,30,20,'II',pause);
   drawJoys();drawBanner();
 }
 function offArrow(x,y,col,sz=14){const c=G.cam,sx=x-c.x,sy=y-c.y,m=34;if(sx>-10&&sx<W+10&&sy>-10&&sy<H+10)return;
@@ -1794,7 +1796,7 @@ function introSounds(){const cues=[3.4,7.6,11.8];if(introCue<cues.length&&intro.
 /* ---------- OBRAZOVKY ---------- */
 const SHORT={robin:'Robin',ciap:'Čiapočka',hrasko:'Hraško',kocur:'Kocúr',rapunzel:'Rapunzel',snehulienka:'Snehulienka',janicko:'Janíčko',valibuk:'Valibuk',marienka:'Marienka',dlhan:'Dlháň',jakubko:'Jakubko',krajcirik:'Krajčírik',popoluska:'Popoluška',palculienka:'Palculienka',bajaja:'Bajaja',mysiak:'Chrumko'};
 const scrs=['s-title','s-levels','s-hero','s-show','s-duel','s-hide','s-quiz','s-shop','s-cards','s-pause','s-end'];
-function show(id){for(const s of scrs)$(s).hidden=s!==id;if(id){const f=$(id).querySelector('button:not(:disabled)');if(f&&!touchMode)f.focus({preventScroll:true})}}
+function show(id){document.body.classList.toggle('playing',!id&&!!G);requestAnimationFrame(fit);for(const s of scrs)$(s).hidden=s!==id;if(id){const f=$(id).querySelector('button:not(:disabled)');if(f&&!touchMode)f.focus({preventScroll:true})}}
 function pickCards(){$('heroes').innerHTML=Object.entries(HEROES).map(([k,h])=>`<button class="pick" data-h="${k}" aria-pressed="${k===pickHero}"><canvas width="240" height="200"></canvas><b>${h.name}</b><small>Zbraň: ${WEAPONS[h.w].name} (úroveň ${wlv[h.w]})</small><small>${h.desc}</small>${k==='robin'?'<small>Pomocníčka: Krásna Mariana</small>':''}<span class="bars"><span>Rýchlosť</span><i style="width:${h.stats[0]*20}%"></i><span>Srdiečka</span><i style="width:${h.stats[1]*20}%"></i><span>Kúzlo</span><i style="width:${h.stats[2]*20}%"></i></span></button>`).join('');
   for(const b of $('heroes').querySelectorAll('.pick')){const c=b.querySelector('canvas').getContext('2d');c.scale(2,2);drawHero(c,b.dataset.h,52,58,2.1,0,1,false);drawWeaponIcon(c,HEROES[b.dataset.h].w,100,74,1.2,.3);b.onclick=()=>{pickHero=b.dataset.h;S.click();for(const o of $('heroes').children)o.setAttribute('aria-pressed',o===b)}}}
 function miniHeroes(el,get,set){
@@ -1879,7 +1881,7 @@ $('b-again').onclick=()=>{S.click();againFn&&againFn()};
 $('bf').onclick=()=>{const d=document.documentElement;try{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);p&&p.then&&p.then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{$('bf').hidden=true})}catch(e){$('bf').hidden=true}};
 
 /* ---------- OVLÁDANIE ---------- */
-function enableTouch(){if(touchMode)return;touchMode=true;document.body.classList.add('touch');$('bf').hidden=!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)}
+function enableTouch(){if(touchMode)return;touchMode=true;requestAnimationFrame(()=>fit());document.body.classList.add('touch');$('bf').hidden=!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)}
 if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches)enableTouch();
 let cheatBuf='';
 $('codef').onsubmit=e=>{e.preventDefault();audio();const v=$('codei').value.toUpperCase().replace(/\s+/g,''),m=$('codem');
@@ -1927,7 +1929,8 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 /* ---------- SLUČKA ---------- */
 function fit(){
-  const st=$('stage'),pad=innerHeight<560?12:24,bw=st.clientWidth-pad,bh=st.clientHeight-pad/2,s=Math.max(.2,Math.min(bw/W,bh/H));
+  const st=$('stage'),full=document.body.classList.contains('playing')&&touchMode&&innerWidth>innerHeight,pad=full?0:innerHeight<560?12:24,bw=st.clientWidth-pad,bh=st.clientHeight-pad/2;
+  {const a=bw/Math.max(1,bh);if(a>=1.6){H=600;W=clamp(Math.round(600*a/2)*2,960,1280)}else if(a>=1){W=960;H=clamp(Math.round(960/a/2)*2,600,960)}else{W=600;H=clamp(Math.round(600/a/2)*2,600,960)}}const s=Math.max(.2,Math.min(bw/W,bh/H));
   cv.style.width=Math.floor(W*s)+'px';cv.style.height=Math.floor(H*s)+'px';
   dpr=s*Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
 }
