@@ -1700,7 +1700,6 @@ function drawHide(){
     if(seeker&&G.count>0){ctx.fillStyle='#281432';ctx.fillRect(ox,0,W/2,H);txt('Hráč '+(v+1)+' počíta...',mx,H/2-60,30);txt(String(clamp(Math.floor(HIDE_CNT-G.count)+1,1,HIDE_CNT)),mx,H/2+10,90,'#ffd84a');txt('počíta do '+HIDE_CNT,mx,H/2+56,14,'#fff6b0');txt('Zavri oči a nepozeraj vedľa!',mx,H/2+90,17,'#fff6b0')}
     txt('Hráč '+(v+1)+(seeker?' · hľadá':' · schováva sa'),ox+14,22,17,'#fff','left',TCOL[v]);
     {const tl=Math.max(0,Math.ceil(G.timeLeft));txt((tl/60|0)+':'+String(tl%60).padStart(2,'0'),ox+W/2-14,22,20,tl<=10?'#ffb3b3':'#fff','right')}
-    if(seeker&&G.count<=0){const[lb,cl]=dist<260?['Horí!','#ff6a3d']:dist<480?['Teplo','#ffb347']:dist<800?['Vlažno','#ffe08a']:['Zima','#9fd8ff'];txt(lb,mx,58,24,cl)}
     if(!seeker&&G.blank[v]){ctx.fillStyle='#120c1c';ctx.fillRect(ox,0,W/2,H);txt('Obrazovka je vypnutá',mx,H/2-30,26);txt('Kamarát nevidí, kde si.',mx,H/2+6,16,'#fff6b0');txt(touchMode?'Ťukni sem a zapni ju':'Stlač '+(v?'kláves 2':'Q')+' a zapni ju',mx,H/2+36,16,'#fff6b0')}
     if(!seeker&&touchMode)tbtn.push(G.blank[v]?{x:mx,y:H/2,r:Math.min(W/4,H/2),act:()=>hideBlank(v)}:{x:mx,y:96,r:26,act:()=>hideBlank(v)});
     if(!seeker&&!G.blank[v]){txt(touchMode?'Vypnúť obrazovku':(v?'Kláves 2':'Q')+': vypnúť obrazovku',mx,touchMode?96:H-18,13,'#fff','center','rgba(74,34,56,.7)')}
