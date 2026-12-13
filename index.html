@@ -185,7 +185,7 @@ body.touch.playing header{display:none}
         <div class="pl" data-p="1"><h3>Hráč 2 · pravá polovica</h3><div class="mini hs"></div><p class="help kb">Šípky pohyb, pravý Shift alebo kláves 1 šprint</p></div>
       </div>
       <div class="mini maps" id="hide-map"></div>
-      <p class="help">Kto hľadá, vidí len kúsok okolo seba. Kto sa skryje v kríku, toho nevidno. Pozor, keď sa v kríku hýbeš, lístie sa trasie! Nepozerajte na polovicu kamaráta.</p>
+      <p class="help">Kto hľadá, vidí len kúsok okolo seba. Kto sa skryje v kríku, toho nevidno. Pozor, keď sa v kríku hýbeš, lístie sa trasie! Kto sa schováva, môže si vypnúť svoju polovicu obrazovky (Hráč 1: Q, Hráč 2: kláves 2), aby ho kamarát nevidel.</p>
       <button class="big alt" id="b-hback">Späť</button>
       <button class="big" id="b-hgo">Hrať!</button>
     </section>
@@ -1414,7 +1414,7 @@ function hideRound(){
   G.round++;G.seeker=(G.round-1)%2;const sk=G.ps[G.seeker],hd=G.ps[1-G.seeker],a=freePt(MW/2-40,MH/2),b=freePt(MW/2+40,MH/2);
   const rs={kx:0,ky:0,boost:0,acd:0,jump:0,trap:0,inv:0,charge:0,swallow:0,alive:true};
   Object.assign(sk,rs,{x:a.x,y:a.y,role:'seek',face:1});Object.assign(hd,rs,{x:b.x,y:b.y,role:'hide',face:-1,inBush:null});
-  G.count=HIDE_CNT;G.timeLeft=HIDE_T;G.cams=[null,null];G.ftxt=[];G.shots=[];
+  G.count=HIDE_CNT;G.timeLeft=HIDE_T;G.blank=[false,false];G.cams=[null,null];G.ftxt=[];G.shots=[];
   banner('Kolo '+G.round+' z '+HIDE_R,'Hráč '+(G.seeker+1)+' hľadá, Hráč '+(2-G.seeker)+' sa schováva',2.6);S.wave();
 }
 function updateHide(dt){
@@ -1434,6 +1434,7 @@ function updateHide(dt){
   if(G.timeLeft<=0){G.timeLeft=0;G.score[1-G.seeker]++;S.win();banner('Nenašiel ma!','Hráč '+(2-G.seeker)+' sa dobre schoval',2.4);G.freeze=2.4;G.after=hideNext;return}
   for(let i=0;i<2;i++){const p=G.ps[i],tx=clamp(p.x-W/4,0,MW-W/2),ty=clamp(p.y-H/2,0,MH-H);if(!G.cams[i])G.cams[i]={x:tx,y:ty};else{const kk=1-Math.pow(.002,dt);G.cams[i].x+=(tx-G.cams[i].x)*kk;G.cams[i].y+=(ty-G.cams[i].y)*kk}}
 }
+function hideBlank(v){if(!G||G.kind!=='hide'||G.state!=='play'||G.ps[v].role!=='hide')return;G.blank[v]=!G.blank[v];S.click()}
 function hideNext(){if(G.round>=HIDE_R){hideEnd();return}hideRound()}
 function hideEnd(){G.state='over';const[a,b]=G.score,w=a>b?0:b>a?1:-1;total+=10;save();
   $('e-t').textContent=w<0?'Remíza!':'Vyhráva Hráč '+(w+1)+'!';$('e-s').textContent='Schovávačka skončila '+a+' : '+b+'. Obaja dostávate 10 hviezdičiek do Dielne.';$('b-again').textContent='Hrať znova';againFn=newHide;show('s-end');w<0?S.card():S.win()}
@@ -1503,9 +1504,10 @@ let qz=null;
 function quizOpen(){const day=today();$('qz-a').innerHTML='';$('qz-m').textContent='';$('qz-m').style.color='';
   if(mega&&!mega.done){$('qz-n').textContent='';$('qz-q').textContent='Už máš mega úlohu: '+mega.t+' ('+mega.c+'/'+mega.n+'). Splň ju v Príbehu alebo v Nekonečných vlnách a dostaneš 100 ★.';$('b-qgo').hidden=true}
   else if(mega&&mega.done&&mega.day===day){$('qz-n').textContent='';$('qz-q').textContent='Dnešnú mega úlohu si už splnil! Nový kvíz si môžeš dať zajtra.';$('b-qgo').hidden=true}
-  else{$('qz-n').textContent='10 ťažkých otázok, väčšina je o tejto hre. Keď odpovieš správne aspoň na 9 (90 %), dostaneš mega úlohu. Za jej splnenie je 100 ★.';$('qz-q').textContent='Si pripravený?';$('b-qgo').hidden=false}
+  else if(localStorage.getItem('rozpravkova-arena-kviz')===day){$('qz-n').textContent='';$('qz-q').textContent='Dnešný pokus na kvíz si už použil. Ďalší pokus máš zajtra.';$('b-qgo').hidden=true}
+  else{$('qz-n').textContent='Máš 1 pokus denne. 10 ťažkých otázok, väčšina je o tejto hre. Keď odpovieš správne aspoň na 9 (90 %), dostaneš mega úlohu. Za jej splnenie je 100 ★.';$('qz-q').textContent='Si pripravený?';$('b-qgo').hidden=false}
   show('s-quiz')}
-function quizStart(){const pg=QUIZG.slice(),pool=QUIZ.slice();qz={list:[],i:0,ok:0,lock:false};while(qz.list.length<8)qz.list.push(pg.splice(Math.random()*pg.length|0,1)[0]);while(qz.list.length<10)qz.list.push(pool.splice(Math.random()*pool.length|0,1)[0]);qz.list.sort(()=>Math.random()-.5);$('b-qgo').hidden=true;quizQ()}
+function quizStart(){try{localStorage.setItem('rozpravkova-arena-kviz',today())}catch(e){}const pg=QUIZG.slice(),pool=QUIZ.slice();qz={list:[],i:0,ok:0,lock:false};while(qz.list.length<8)qz.list.push(pg.splice(Math.random()*pg.length|0,1)[0]);while(qz.list.length<10)qz.list.push(pool.splice(Math.random()*pool.length|0,1)[0]);qz.list.sort(()=>Math.random()-.5);$('b-qgo').hidden=true;quizQ()}
 function quizQ(){const[q,ans]=qz.list[qz.i],opts=ans.map((a,i)=>({a,ok:i===0})).sort(()=>Math.random()-.5);qz.lock=false;
   $('qz-n').textContent='Otázka '+(qz.i+1)+' z 10 · správne: '+qz.ok;$('qz-q').textContent=q;$('qz-m').textContent='';
   $('qz-a').innerHTML=opts.map((o,i)=>`<button class="opt qa" data-ok="${o.ok?1:0}">${o.a}</button>`).join('');
@@ -1514,7 +1516,7 @@ function quizQ(){const[q,ans]=qz.list[qz.i],opts=ans.map((a,i)=>({a,ok:i===0})).
   const f=$('qz-a').querySelector('button');if(f&&!touchMode)f.focus({preventScroll:true})}
 function quizEnd(){$('qz-a').innerHTML='';const p=qz.ok*10;$('qz-n').textContent='Výsledok: '+qz.ok+' z 10 ('+p+' %)';
   if(qz.ok>=9){const m=MEGAS[Math.random()*MEGAS.length|0];mega={day:today(),id:m.id,n:m.n,t:m.t,c:0,done:false};saveMega();S.win();$('qz-q').textContent='Výborne! Získal si MEGA ÚLOHU: '+m.t+'. Splň ju v Príbehu alebo v Nekonečných vlnách a dostaneš 100 ★.';$('qz-m').textContent=''}
-  else{S.lose();$('qz-q').textContent='Na mega úlohu treba aspoň 9 správnych odpovedí. Skús to znova!';$('b-qgo').hidden=false;$('b-qgo').textContent='Skúsiť znova'}}
+  else{S.lose();$('qz-q').textContent='Na mega úlohu treba aspoň 9 správnych odpovedí. Ďalší pokus máš zajtra!'}}
 
 /* ---------- VYKRESLENIE ---------- */
 let menuT=0,intro=null;
@@ -1695,11 +1697,14 @@ function drawHide(){
     if(seeker&&G.count<=0){const g=ctx.createRadialGradient(sk.x,sk.y,FOG0,sk.x,sk.y,FOG1);g.addColorStop(0,'rgba(16,22,34,0)');g.addColorStop(1,'rgba(16,22,34,.94)');ctx.fillStyle=g;ctx.fillRect(c.x-20,c.y-20,W/2+40,H+40)}
     ctx.restore();
     ctx.save();ctx.beginPath();ctx.rect(ox,0,W/2,H);ctx.clip();const mx=ox+W/4;
-    if(seeker&&G.count>0){ctx.fillStyle='rgba(40,20,50,.94)';ctx.fillRect(ox,0,W/2,H);txt('Hráč '+(v+1)+' počíta...',mx,H/2-60,30);txt(String(Math.max(1,Math.ceil(G.count))),mx,H/2+10,90,'#ffd84a');txt('Zavri oči a nepozeraj vedľa!',mx,H/2+80,17,'#fff6b0')}
+    if(seeker&&G.count>0){ctx.fillStyle='#281432';ctx.fillRect(ox,0,W/2,H);txt('Hráč '+(v+1)+' počíta...',mx,H/2-60,30);txt(String(Math.max(1,Math.ceil(G.count))),mx,H/2+10,90,'#ffd84a');txt('Zavri oči a nepozeraj vedľa!',mx,H/2+80,17,'#fff6b0')}
     txt('Hráč '+(v+1)+(seeker?' · hľadá':' · schováva sa'),ox+14,22,17,'#fff','left',TCOL[v]);
     {const tl=Math.max(0,Math.ceil(G.timeLeft));txt((tl/60|0)+':'+String(tl%60).padStart(2,'0'),ox+W/2-14,22,20,tl<=10?'#ffb3b3':'#fff','right')}
     if(seeker&&G.count<=0){const[lb,cl]=dist<260?['Horí!','#ff6a3d']:dist<480?['Teplo','#ffb347']:dist<800?['Vlažno','#ffe08a']:['Zima','#9fd8ff'];txt(lb,mx,58,24,cl)}
-    if(!seeker){txt(hd.inBush?(hd.moving?'Lístie sa trasie!':'Si skrytý v kríku'):G.count>0?'Utekaj a schovaj sa!':'Nájdi si krík',mx,58,18,hd.inBush&&!hd.moving?'#b6f0a0':'#fff6b0')}
+    if(!seeker&&G.blank[v]){ctx.fillStyle='#120c1c';ctx.fillRect(ox,0,W/2,H);txt('Obrazovka je vypnutá',mx,H/2-30,26);txt('Kamarát nevidí, kde si.',mx,H/2+6,16,'#fff6b0');txt(touchMode?'Ťukni sem a zapni ju':'Stlač '+(v?'kláves 2':'Q')+' a zapni ju',mx,H/2+36,16,'#fff6b0')}
+    if(!seeker&&touchMode)tbtn.push(G.blank[v]?{x:mx,y:H/2,r:Math.min(W/4,H/2),act:()=>hideBlank(v)}:{x:mx,y:96,r:26,act:()=>hideBlank(v)});
+    if(!seeker&&!G.blank[v]){txt(touchMode?'Vypnúť obrazovku':(v?'Kláves 2':'Q')+': vypnúť obrazovku',mx,touchMode?96:H-18,13,'#fff','center','rgba(74,34,56,.7)')}
+    if(!seeker&&!G.blank[v]){txt(hd.inBush?(hd.moving?'Lístie sa trasie!':'Si skrytý v kríku'):G.count>0?'Utekaj a schovaj sa!':'Nájdi si krík',mx,58,18,hd.inBush&&!hd.moving?'#b6f0a0':'#fff6b0')}
     {const rdy=me.acd<=0,bx=v?W-46:46,by=H-40;ctx.fillStyle=rdy?'rgba(255,246,176,.92)':'rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(bx,by,26,0,TAU);ctx.fill();if(!rdy){ctx.fillStyle='rgba(74,34,56,.35)';ctx.beginPath();ctx.moveTo(bx,by);ctx.arc(bx,by,26,-Math.PI/2,-Math.PI/2+TAU*clamp(me.acd/6,0,1));ctx.closePath();ctx.fill()}
       txt('»',bx,by-4,22,'#e6a817');txt(v?'Shift':'G',bx,by+13,11);if(touchMode){tbtn.push({x:bx,y:by,r:30,act:()=>ability(me)})}else txt('šprint',bx+(v?-34:34),by,13,'#fff',v?'right':'left')}
     ctx.restore();
@@ -1902,6 +1907,7 @@ addEventListener('keydown',e=>{
   if(e.repeat){keys[e.code]=true;return}
   keys[e.code]=true;
   if(!G)return;
+  if(G.kind==='hide'&&play){if(e.code==='KeyQ')hideBlank(0);if(e.code==='Digit2'||e.code==='Numpad2')hideBlank(1)}
   if(e.code==='Escape'||e.code==='KeyP'){G.state==='play'?pause():resume();return}
   if(G.kind==='duel'){if(play)DK.forEach((k,i)=>{if(e.code===k.m||e.code===k.m2)ability(G.ps[i])});return}
   for(const p of (G.arena?G.ps:G.heroes))if((p.ctrl==='p1'||p.ctrl==='p2')&&play){const k=DK[p.ci];if(e.code===k.m||e.code===k.m2)ability(p)}
