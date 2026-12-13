@@ -1465,16 +1465,45 @@ const QUIZ=[
  ['Pri akej teplote vrie voda pri hladine mora?',['100 °C','90 °C','120 °C','80 °C']],
  ['Koľko sú tri štvrtiny zo 48?',['36','32','24','40']],
  ['Koľko strán má osemuholník?',['8','6','10','7']],
- ['Ktorá krajina NEsusedí so Slovenskom?',['Nemecko','Rakúsko','Poľsko','Ukrajina']],
- ['Koľko hrdinov je v Rozprávkovej aréne?',['16','12','8','20']]
+ ['Ktorá krajina NEsusedí so Slovenskom?',['Nemecko','Rakúsko','Poľsko','Maďarsko']]
+];
+const QUIZG=[
+ ['Koľko hrdinov je v Rozprávkovej aréne?',['16','12','8','20']],
+ ['Akou zbraňou bojuje Rapunzel?',['zlatým vrkočom','luk','košíkom','palicou']],
+ ['Čo robí kúzlo Rapunzel?',['zlobivci zaspia','vyrastie fazuľa','privolá lastovičku','ochráni ju zrkadielko']],
+ ['Akou zbraňou bojuje Červená čiapočka?',['košíkom','jablkami','prakom','mečom']],
+ ['Ktorý hrdina hádže lietajúci klobúk?',['Kocúr v čižmách','Robin Hood','Valibuk','Dlháň']],
+ ['Ktorý boss čaká na konci 2. levelu?',['Veľký nenásytný vlk','Ježibaba na metle','Trojhlavý drak','Ľadový drak']],
+ ['Ktorý boss je v poslednom, 8. leveli?',['Ľadový drak','Trojhlavý drak','Veľký nenásytný vlk','Ježibaba na metle']],
+ ['Koľko levelov má Príbeh?',['8','6','10','5']],
+ ['Ktorá mapa v hre NIE JE?',['Pieskové pobrežie','Perníková lúka','Zámocká záhrada','Zimná krajina']],
+ ['Koľko stojí čarovná truhla v Dielni?',['200 ★','100 ★','150 ★','300 ★']],
+ ['Koľkokrát silnejšie je kúzlo z čarovnej truhly?',['2,5-krát','2-krát','3-krát','5-krát']],
+ ['Ktorý kúzelný kameň NEexistuje?',['Vodný','Ohnivý','Ľadový','Bleskový']],
+ ['Čo robí škriatok Zlodejko?',['kradne hviezdičky','hádže snehové gule','delí sa na dvoch','zvinie sa do klbka']],
+ ['Čo sa stane, keď trafíš Želé Hopkáča?',['rozdelí sa na dva malé','zmizne','zväčší sa','uletí']],
+ ['Ktorý zloduch hádže snehové gule?',['Snehuliačik','Ježko Gulôčka','Strašidielko','Škriatok Zlodejko']],
+ ['Koľko hviezdičiek dostaneš za jednu dennú úlohu?',['15','10','25','100']],
+ ['Koľko zlobivcov trafí kúzlo Statočného krajčírika?',['7','5','10','3']],
+ ['Akú najvyššiu úroveň môže mať zbraň?',['5','3','10','7']],
+ ['Na čom cvála Princ Bajaja, keď použije kúzlo?',['na bielom koni','na drakovi','na metle','na tekvici']],
+ ['Čo hádže Myšiak Chrumko?',['kolieska syra','orechy','hrášky','jablká']],
+ ['Kto je pomocníčka Robina Hooda?',['Krásna Mariana','Marienka','Popoluška','Palculienka']],
+ ['Koľko kôl má Schovávačka?',['4','2','3','6']],
+ ['Ktorým klávesom útočí Hráč 2?',['kláves 1','Caps Lock','medzerník','Enter']],
+ ['Ktorý hrdina má najviac srdiečok?',['Valibuk','Palculienka','Kocúr v čižmách','Rapunzel']],
+ ['Čo urobí Veľký vlk, keď ho porazíš?',['kýchne a utečie','zaspí','stane sa kamarátom','roztopí sa']],
+ ['Koľko stojí vylepšenie zbrane z úrovne 1 na úroveň 2?',['15 ★','10 ★','30 ★','50 ★']],
+ ['Akou zbraňou bojuje Princ Bajaja?',['kráľovským mečom','lukom','palicou','ihlou']],
+ ['Čo vypustí Popoluška, keď použije kúzlo?',['kotúľajúcu sa tekvicu','sedem šípov','myšiu rodinku','lastovičku']]
 ];
 let qz=null;
 function quizOpen(){const day=today();$('qz-a').innerHTML='';$('qz-m').textContent='';$('qz-m').style.color='';
   if(mega&&!mega.done){$('qz-n').textContent='';$('qz-q').textContent='Už máš mega úlohu: '+mega.t+' ('+mega.c+'/'+mega.n+'). Splň ju v Príbehu alebo v Nekonečných vlnách a dostaneš 100 ★.';$('b-qgo').hidden=true}
   else if(mega&&mega.done&&mega.day===day){$('qz-n').textContent='';$('qz-q').textContent='Dnešnú mega úlohu si už splnil! Nový kvíz si môžeš dať zajtra.';$('b-qgo').hidden=true}
-  else{$('qz-n').textContent='10 ťažkých otázok. Keď odpovieš správne aspoň na 9 (90 %), dostaneš mega úlohu. Za jej splnenie je 100 ★.';$('qz-q').textContent='Si pripravený?';$('b-qgo').hidden=false}
+  else{$('qz-n').textContent='10 ťažkých otázok, väčšina je o tejto hre. Keď odpovieš správne aspoň na 9 (90 %), dostaneš mega úlohu. Za jej splnenie je 100 ★.';$('qz-q').textContent='Si pripravený?';$('b-qgo').hidden=false}
   show('s-quiz')}
-function quizStart(){const pool=QUIZ.slice();qz={list:[],i:0,ok:0,lock:false};while(qz.list.length<10)qz.list.push(pool.splice(Math.random()*pool.length|0,1)[0]);$('b-qgo').hidden=true;quizQ()}
+function quizStart(){const pg=QUIZG.slice(),pool=QUIZ.slice();qz={list:[],i:0,ok:0,lock:false};while(qz.list.length<8)qz.list.push(pg.splice(Math.random()*pg.length|0,1)[0]);while(qz.list.length<10)qz.list.push(pool.splice(Math.random()*pool.length|0,1)[0]);qz.list.sort(()=>Math.random()-.5);$('b-qgo').hidden=true;quizQ()}
 function quizQ(){const[q,ans]=qz.list[qz.i],opts=ans.map((a,i)=>({a,ok:i===0})).sort(()=>Math.random()-.5);qz.lock=false;
   $('qz-n').textContent='Otázka '+(qz.i+1)+' z 10 · správne: '+qz.ok;$('qz-q').textContent=q;$('qz-m').textContent='';
   $('qz-a').innerHTML=opts.map((o,i)=>`<button class="opt qa" data-ok="${o.ok?1:0}">${o.a}</button>`).join('');
