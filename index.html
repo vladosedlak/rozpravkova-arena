@@ -51,6 +51,7 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(74,34,56,.22)
 .pick .buy{margin-top:6px;white-space:nowrap;border:0;border-radius:999px;background:var(--acc);color:#fff;font-weight:600;padding:6px 14px;min-height:44px}
 .pick .buy:disabled{background:var(--soft);opacity:.6}
 .chestc{max-width:360px;margin:10px auto;border-color:#e6b422!important;background:linear-gradient(#fff8d6,var(--pick))}.chestc small{color:#7a4a62}
+.qa{font-size:17px!important}.qa.ok{border-color:#3c9a5f!important;background:#d9f5df!important}.qa.bad{border-color:#e8434b!important;background:#ffd9dc!important}
 .card .ic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:34px;color:#fff;margin-bottom:4px}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
 .pl{background:var(--pick);border-radius:20px;padding:10px;border-top:8px solid var(--acc)}
@@ -103,6 +104,7 @@ body.touch .kb{display:none}
       <button class="big alt" id="b-duel">Súboj 1 v 1</button>
       <button class="big alt" id="b-hide">Schovávačka</button>
       <button class="big alt" id="b-shop">Dielňa</button>
+      <button class="big alt" id="b-quiz">Kvíz</button>
       <p class="help" id="dly"></p>
       <form class="code" id="codef" autocomplete="off"><input id="codei" placeholder="Tajný kód" maxlength="30" aria-label="Tajný kód"><button class="opt" type="submit">Potvrdiť</button><span id="codem"></span></form>
       <p class="help"><span id="tot"></span> <button class="opt" id="b-intro">Pozrieť úvod</button></p>
@@ -184,6 +186,15 @@ body.touch .kb{display:none}
       <p class="help">Kto hľadá, vidí len kúsok okolo seba. Kto sa skryje v kríku, toho nevidno. Pozor, keď sa v kríku hýbeš, lístie sa trasie! Nepozerajte na polovicu kamaráta.</p>
       <button class="big alt" id="b-hback">Späť</button>
       <button class="big" id="b-hgo">Hrať!</button>
+    </section>
+    <section class="scr" id="s-quiz" hidden>
+      <h2>Náročný kvíz</h2>
+      <p class="help" id="qz-n"></p>
+      <p id="qz-q" style="font-size:22px;font-weight:600;margin:10px 0"></p>
+      <div class="row" id="qz-a" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"></div>
+      <p id="qz-m" style="font-weight:600;min-height:24px"></p>
+      <button class="big alt" id="b-qback">Späť</button>
+      <button class="big" id="b-qgo" hidden>Začať kvíz</button>
     </section>
     <section class="scr" id="s-duel" hidden>
       <h2>Súboj 1 v 1</h2>
@@ -1017,9 +1028,9 @@ function hurtEnemy(e,dmg,nx,ny,kb,p){
 }
 function kill(e){
   e.dead=true;S.pop();
-  if(e.boss&&G.endless){poof(e.x,e.y,70,true);S.win();G.boss=null;musFast=false;for(let i=0;i<12;i++)G.picks.push({tp:'star',x:e.x+rnd(-60,60),y:e.y+rnd(-40,40),t:0});banner(BOSS[e.boss].win[0],BOSS[e.boss].win[1],2.4);return}
+  if(e.boss&&G.endless){poof(e.x,e.y,70,true);S.win();G.boss=null;quest('boss');musFast=false;for(let i=0;i<12;i++)G.picks.push({tp:'star',x:e.x+rnd(-60,60),y:e.y+rnd(-40,40),t:0});banner(BOSS[e.boss].win[0],BOSS[e.boss].win[1],2.4);return}
   if(e.boss){
-    poof(e.x,e.y,70,true);e.boss==='vlk'?S.sneeze():S.win();G.boss=null;
+    poof(e.x,e.y,70,true);e.boss==='vlk'?S.sneeze():S.win();G.boss=null;quest('boss');
     for(let i=0;i<20;i++)G.picks.push({tp:'star',x:e.x+rnd(-60,60),y:e.y+rnd(-40,40),t:0});
     G.flee={b:e.boss,x:e.x,y:e.y,face:e.x<MW/2?-1:1};G.winT=3.2;
     for(const o of G.enemies)if(!o.dead){o.dead=true;poof(o.x,o.y,8)}
@@ -1228,6 +1239,7 @@ function quest(id,arg){
     if(q.c>=q.n){q.done=true;total+=q.rw;save();S.sing();banner('Denná úloha splnená! +'+q.rw+' ★',q.t,2.4);const h=G.hero;for(let i=0;i<10;i++)G.parts.push({x:h.x+rnd(-20,20),y:h.y-20,vx:rnd(-120,120),vy:-rnd(120,260),g:300,life:1,max:1,sh:0,rot:0,col:'#ffd84a',sz:rnd(5,8)});
       if(G.quests.every(o=>o.done))setTimeout(()=>{if(G&&!G.arena)banner('Všetky denné úlohy hotové!','Zajtra ťa čakajú nové',2.6)},2600)}
     saveDaily()}
+  if(mega&&!mega.done&&mega.id===id){mega.c++;if(mega.c>=mega.n){mega.done=true;total+=100;save();S.win();banner('MEGA ÚLOHA SPLNENÁ! +100 ★',mega.t,3.2);const h=G.hero;for(let i=0;i<30;i++)G.parts.push({x:h.x+rnd(-30,30),y:h.y-20,vx:rnd(-200,200),vy:-rnd(150,350),g:300,life:1.4,max:1.4,sh:0,rot:0,col:'#ffd84a',sz:rnd(6,10)})}saveMega()}
 }
 function storyEnd(win){
   if(G.endless){G.state='over';musFast=false;const w=G.wave-1,nr=w>record;if(nr)record=w;total+=G.stars+w*3;save();try{localStorage.setItem('rozpravkova-arena-rekord',record)}catch(e){}
@@ -1423,6 +1435,55 @@ function updateHide(dt){
 function hideNext(){if(G.round>=HIDE_R){hideEnd();return}hideRound()}
 function hideEnd(){G.state='over';const[a,b]=G.score,w=a>b?0:b>a?1:-1;total+=10;save();
   $('e-t').textContent=w<0?'Remíza!':'Vyhráva Hráč '+(w+1)+'!';$('e-s').textContent='Schovávačka skončila '+a+' : '+b+'. Obaja dostávate 10 hviezdičiek do Dielne.';$('b-again').textContent='Hrať znova';againFn=newHide;show('s-end');w<0?S.card():S.win()}
+
+/* ---------- KVÍZ A MEGA ÚLOHA ---------- */
+let mega=null;try{mega=JSON.parse(localStorage.getItem('rozpravkova-arena-mega'))}catch(e){}
+const saveMega=()=>{try{localStorage.setItem('rozpravkova-arena-mega',JSON.stringify(mega))}catch(e){}};
+const MEGAS=[{id:'kill',n:150,t:'Zažeň 150 zlobivcov'},{id:'stars',n:300,t:'Nazbieraj 300 hviezdičiek'},{id:'boss',n:2,t:'Poraz 2 bossov'},{id:'spell',n:25,t:'Použi kúzlo 25-krát'}];
+const QUIZ=[
+ ['Koľko je 7 × 8?',['56','54','58','64']],
+ ['Ktoré je hlavné mesto Austrálie?',['Canberra','Sydney','Melbourne','Perth']],
+ ['Koľko nôh má pavúk?',['8','6','10','12']],
+ ['Ktorá planéta je najväčšia v slnečnej sústave?',['Jupiter','Saturn','Zem','Neptún']],
+ ['Koľko je 144 : 12?',['12','14','11','16']],
+ ['Kto zozbieral slovenské ľudové rozprávky?',['Pavol Dobšinský','Ľudovít Štúr','Janko Kráľ','Samo Chalupka']],
+ ['Ktorý je najvyšší vrch Slovenska?',['Gerlachovský štít','Kriváň','Lomnický štít','Rysy']],
+ ['Koľko kostí má dospelý človek?',['206','150','300','186']],
+ ['Aká je chemická značka zlata?',['Au','Ag','Zl','Go']],
+ ['Ktorý oceán je najväčší?',['Tichý','Atlantický','Indický','Severný ľadový']],
+ ['Koľko minút má jeden deň?',['1440','1200','1000','2400']],
+ ['V ktorom roku vznikla samostatná Slovenská republika?',['1993','1989','2004','1918']],
+ ['Ktoré zviera je najrýchlejšie na súši?',['gepard','lev','antilopa','kôň']],
+ ['Koľko je 15 % z čísla 200?',['30','15','20','45']],
+ ['Ktorá rieka je najdlhšia na Slovensku?',['Váh','Hron','Dunaj','Morava']],
+ ['Kto napísal rozprávku Snehová kráľovná?',['Hans Christian Andersen','bratia Grimmovci','Charles Perrault','Pavol Dobšinský']],
+ ['Koľko hráčov jedného tímu je naraz na futbalovom ihrisku?',['11','10','9','12']],
+ ['Ktorý plyn potrebujú rastliny na fotosyntézu?',['oxid uhličitý','kyslík','dusík','hélium']],
+ ['Koľko je 2 na desiatu (2¹⁰)?',['1024','1000','512','2048']],
+ ['O koľkej sa skončilo kúzlo v rozprávke o Popoluške?',['o polnoci','o šiestej','na úsvite','o jednej']],
+ ['Ktorý svetadiel je najmenší?',['Austrália','Európa','Antarktída','Južná Amerika']],
+ ['Pri akej teplote vrie voda pri hladine mora?',['100 °C','90 °C','120 °C','80 °C']],
+ ['Koľko sú tri štvrtiny zo 48?',['36','32','24','40']],
+ ['Koľko strán má osemuholník?',['8','6','10','7']],
+ ['Ktorá krajina NEsusedí so Slovenskom?',['Nemecko','Rakúsko','Poľsko','Ukrajina']],
+ ['Koľko hrdinov je v Rozprávkovej aréne?',['16','12','8','20']]
+];
+let qz=null;
+function quizOpen(){const day=today();$('qz-a').innerHTML='';$('qz-m').textContent='';$('qz-m').style.color='';
+  if(mega&&!mega.done){$('qz-n').textContent='';$('qz-q').textContent='Už máš mega úlohu: '+mega.t+' ('+mega.c+'/'+mega.n+'). Splň ju v Príbehu alebo v Nekonečných vlnách a dostaneš 100 ★.';$('b-qgo').hidden=true}
+  else if(mega&&mega.done&&mega.day===day){$('qz-n').textContent='';$('qz-q').textContent='Dnešnú mega úlohu si už splnil! Nový kvíz si môžeš dať zajtra.';$('b-qgo').hidden=true}
+  else{$('qz-n').textContent='10 ťažkých otázok. Keď odpovieš správne aspoň na 9 (90 %), dostaneš mega úlohu. Za jej splnenie je 100 ★.';$('qz-q').textContent='Si pripravený?';$('b-qgo').hidden=false}
+  show('s-quiz')}
+function quizStart(){const pool=QUIZ.slice();qz={list:[],i:0,ok:0,lock:false};while(qz.list.length<10)qz.list.push(pool.splice(Math.random()*pool.length|0,1)[0]);$('b-qgo').hidden=true;quizQ()}
+function quizQ(){const[q,ans]=qz.list[qz.i],opts=ans.map((a,i)=>({a,ok:i===0})).sort(()=>Math.random()-.5);qz.lock=false;
+  $('qz-n').textContent='Otázka '+(qz.i+1)+' z 10 · správne: '+qz.ok;$('qz-q').textContent=q;$('qz-m').textContent='';
+  $('qz-a').innerHTML=opts.map((o,i)=>`<button class="opt qa" data-ok="${o.ok?1:0}">${o.a}</button>`).join('');
+  for(const b of $('qz-a').children)b.onclick=()=>{if(qz.lock)return;qz.lock=true;const ok=b.dataset.ok==='1';if(ok){qz.ok++;S.star();$('qz-m').textContent='Správne!';$('qz-m').style.color='#2f9e44'}else{S.boing();b.classList.add('bad');$('qz-m').textContent='Nesprávne.';$('qz-m').style.color='#e8434b'}
+    for(const o of $('qz-a').children)if(o.dataset.ok==='1')o.classList.add('ok');setTimeout(()=>{qz.i++;qz.i<10?quizQ():quizEnd()},1100)};
+  const f=$('qz-a').querySelector('button');if(f&&!touchMode)f.focus({preventScroll:true})}
+function quizEnd(){$('qz-a').innerHTML='';const p=qz.ok*10;$('qz-n').textContent='Výsledok: '+qz.ok+' z 10 ('+p+' %)';
+  if(qz.ok>=9){const m=MEGAS[Math.random()*MEGAS.length|0];mega={day:today(),id:m.id,n:m.n,t:m.t,c:0,done:false};saveMega();S.win();$('qz-q').textContent='Výborne! Získal si MEGA ÚLOHU: '+m.t+'. Splň ju v Príbehu alebo v Nekonečných vlnách a dostaneš 100 ★.';$('qz-m').textContent=''}
+  else{S.lose();$('qz-q').textContent='Na mega úlohu treba aspoň 9 správnych odpovedí. Skús to znova!';$('b-qgo').hidden=false;$('b-qgo').textContent='Skúsiť znova'}}
 
 /* ---------- VYKRESLENIE ---------- */
 let menuT=0,intro=null;
@@ -1638,7 +1699,8 @@ function drawBanner(){if(G.banner){const b=G.banner,p=b.t/b.max,a=clamp(Math.min
 function heartsRow(p,x0,dir,col,sz=24){for(let i=0;i<p.max;i++){const x=x0+dir*i*(sz+4);heartPath(ctx,x,12,sz);ctx.fillStyle=i<p.hp?col:'rgba(255,255,255,.55)';ctx.fill();ctx.strokeStyle='#4a2238';ctx.lineWidth=2;ctx.stroke()}}
 function questPanel(){if(!G.quests)return;const x=16,y=44,w=262,h=32+G.quests.length*22;ctx.fillStyle='rgba(74,34,56,.45)';ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();txt('Dnešné úlohy',x+12,y+13,13,'#ffd84a','left','rgba(74,34,56,.6)');
   G.quests.forEach((q,i)=>{const yy=y+37+i*22;if(q.done){ctx.fillStyle='#7be07b';ctx.beginPath();ctx.arc(x+14,yy,7,0,TAU);ctx.fill();txt('✓',x+14,yy+1,11,'#fff')}else{ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+14,yy,6,0,TAU);ctx.stroke()}
-    ctx.globalAlpha=q.done?.6:1;txt(q.t+(q.done?'':'  '+Math.min(q.c,q.n)+'/'+q.n),x+28,yy+1,13,'#fff','left','rgba(74,34,56,.6)');ctx.globalAlpha=1})}
+    ctx.globalAlpha=q.done?.6:1;txt(q.t+(q.done?'':'  '+Math.min(q.c,q.n)+'/'+q.n),x+28,yy+1,13,'#fff','left','rgba(74,34,56,.6)');ctx.globalAlpha=1});
+  if(mega&&!mega.done){const yy=y+h+6;ctx.fillStyle='rgba(120,70,10,.6)';ctx.beginPath();ctx.roundRect(x,yy,w,40,12);ctx.fill();ctx.strokeStyle='#ffd84a';ctx.lineWidth=2;ctx.stroke();txt('MEGA ÚLOHA · 100 ★',x+12,yy+12,12,'#ffd84a','left','rgba(74,34,56,.6)');txt(mega.t+'  '+Math.min(mega.c,mega.n)+'/'+mega.n,x+12,yy+29,13,'#fff','left','rgba(74,34,56,.6)')}}
 function hud(){
   questPanel();
   const h=G.hero,h2=G.coop&&G.heroes[1];heartsRow(h,24,1,'#ff5d73',h2?20:24);if(h2)heartsRow(h2,W-24,-1,'#4a90e2',20);
@@ -1702,7 +1764,7 @@ function introSounds(){const cues=[3.4,7.6,11.8];if(introCue<cues.length&&intro.
 
 /* ---------- OBRAZOVKY ---------- */
 const SHORT={robin:'Robin',ciap:'Čiapočka',hrasko:'Hraško',kocur:'Kocúr',rapunzel:'Rapunzel',snehulienka:'Snehulienka',janicko:'Janíčko',valibuk:'Valibuk',marienka:'Marienka',dlhan:'Dlháň',jakubko:'Jakubko',krajcirik:'Krajčírik',popoluska:'Popoluška',palculienka:'Palculienka',bajaja:'Bajaja',mysiak:'Chrumko'};
-const scrs=['s-title','s-levels','s-hero','s-show','s-duel','s-hide','s-shop','s-cards','s-pause','s-end'];
+const scrs=['s-title','s-levels','s-hero','s-show','s-duel','s-hide','s-quiz','s-shop','s-cards','s-pause','s-end'];
 function show(id){for(const s of scrs)$(s).hidden=s!==id;if(id){const f=$(id).querySelector('button:not(:disabled)');if(f&&!touchMode)f.focus({preventScroll:true})}}
 function pickCards(){$('heroes').innerHTML=Object.entries(HEROES).map(([k,h])=>`<button class="pick" data-h="${k}" aria-pressed="${k===pickHero}"><canvas width="240" height="200"></canvas><b>${h.name}</b><small>Zbraň: ${WEAPONS[h.w].name} (úroveň ${wlv[h.w]})</small><small>${h.desc}</small>${k==='robin'?'<small>Pomocníčka: Krásna Mariana</small>':''}<span class="bars"><span>Rýchlosť</span><i style="width:${h.stats[0]*20}%"></i><span>Srdiečka</span><i style="width:${h.stats[1]*20}%"></i><span>Kúzlo</span><i style="width:${h.stats[2]*20}%"></i></span></button>`).join('');
   for(const b of $('heroes').querySelectorAll('.pick')){const c=b.querySelector('canvas').getContext('2d');c.scale(2,2);drawHero(c,b.dataset.h,52,58,2.1,0,1,false);drawWeaponIcon(c,HEROES[b.dataset.h].w,100,74,1.2,.3);b.onclick=()=>{pickHero=b.dataset.h;S.click();for(const o of $('heroes').children)o.setAttribute('aria-pressed',o===b)}}}
@@ -1740,7 +1802,7 @@ function shop(){
   for(const b of $('shop').querySelectorAll('.gem'))b.onclick=()=>{const w=b.dataset.w,g=b.dataset.g,G2=gems[w]=gems[w]||{have:[],on:null};if(!G2.have.includes(g)){if(total<GEMS[g].cost)return;total-=GEMS[g].cost;G2.have.push(g);save();S.card()}else S.click();G2.on=G2.on===g&&G2.have.length&&b.getAttribute('aria-pressed')==='true'?null:g;saveGems();shop()};
   for(const b of $('shop').querySelectorAll('.buy'))b.onclick=()=>{const w=b.dataset.w,c=cost(wlv[w]);if(total<c||wlv[w]>=5)return;total-=c;wlv[w]++;save();S.card();shop()};
 }
-function showTitle(){G=null;musFast=false;tbtn=[];$('tot').textContent=total?'Hviezdičky na vylepšenie v Dielni: '+total+'.':'';{const D1=daily(),n=D1.quests.filter(q=>q.done).length;$('dly').innerHTML='<b>Dnešné úlohy ('+n+' z 3):</b> '+D1.quests.map(q=>(q.done?'✓ ':'')+q.t+(q.done?'':' ('+q.c+'/'+q.n+')')).join(' · ')+'. Za každú dostaneš 15 ★. Plníš ich v Príbehu a v Nekonečných vlnách.'}show('s-title')}
+function showTitle(){G=null;musFast=false;tbtn=[];$('tot').textContent=total?'Hviezdičky na vylepšenie v Dielni: '+total+'.':'';{const D1=daily(),n=D1.quests.filter(q=>q.done).length;$('dly').innerHTML='<b>Dnešné úlohy ('+n+' z 3):</b> '+D1.quests.map(q=>(q.done?'✓ ':'')+q.t+(q.done?'':' ('+q.c+'/'+q.n+')')).join(' · ')+'. Za každú dostaneš 15 ★. Plníš ich v Príbehu a v Nekonečných vlnách.'+(mega&&!mega.done?' <b>Mega úloha:</b> '+mega.t+' ('+mega.c+'/'+mega.n+'), odmena 100 ★.':'')}show('s-title')}
 function showCards(){
   G.state='cards';const pool=UPS.filter(u=>u.id!=='lv'||lvOf(G.hero)<5),ch=[];while(ch.length<3)ch.push(pool.splice(Math.random()*pool.length|0,1)[0]);
   G.choices=ch;
@@ -1773,6 +1835,9 @@ $('b-duel').onclick=()=>{audio();S.click();$('s-duel').querySelectorAll('.pl').f
 $('b-hide').onclick=()=>{audio();S.click();$('s-hide').querySelectorAll('.pl').forEach(pl=>{const i=+pl.dataset.p;miniHeroes(pl.querySelector('.hs'),()=>hidePick[i],v=>hidePick[i]=v)});mapRow($('hide-map'));show('s-hide')};
 $('b-hback').onclick=()=>{S.click();showTitle()};
 $('b-hgo').onclick=()=>{audio();S.click();newHide()};
+$('b-quiz').onclick=()=>{audio();S.click();$('b-qgo').textContent='Začať kvíz';quizOpen()};
+$('b-qgo').onclick=()=>{S.click();quizStart()};
+$('b-qback').onclick=()=>{S.click();showTitle()};
 $('b-dback').onclick=()=>{S.click();showTitle()};
 $('b-dgo').onclick=()=>{audio();S.click();newDuel()};
 $('b-shop').onclick=()=>{audio();S.click();chestMsg='';shop();show('s-shop')};
