@@ -1,3 +1,5 @@
 # Debaboble
 
-Detská hra v prehliadači s rozprávkovými hrdinami. Hrať: otvor index.html alebo GitHub Pages stránku.
+Detská rozprávková bojovka v prehliadači s pohľadom zhora.
+
+**Hrať:** https://vladosedlak.github.io/rozpravkova-arena/
