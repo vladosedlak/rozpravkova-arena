@@ -195,7 +195,7 @@ body.touch.playing header{display:none}
     <section class="scr" id="s-shop" hidden>
       <h2>Dielňa</h2>
       <p>Za hviezdičky si vylepši zbrane hrdinov. Máš <b id="shop-st">0</b> hviezdičiek.</p>
-      <p class="help"><b>Pomocníci:</b> každému hrdinovi môžeš kúpiť pomocníka za 150 ★. Pomocník ho sprevádza a strieľa na zlobivcov aj na súpera v Súboji. Pozor, s pomocníkom príde v Príbehu a vlnách dvakrát viac zlobivcov!</p>
+      <p class="help"><b>Pomocníci:</b> každému hrdinovi môžeš kúpiť pomocníka za 500 ★. Pomocník ho sprevádza a strieľa na zlobivcov aj na súpera v Súboji. Pozor, s pomocníkom príde v Príbehu a vlnách dvakrát viac zlobivcov!</p>
       <p class="help">Novinka: čarovná truhla za 200 ★ posilní kúzlo jedného náhodného hrdinu. Kúzelné kamene: kúp zbrani kameň a klikni naň, aby ho zbraň nosila. Ohnivý zlobivcov podpáli, ľadový ich spomalí a bleskový preskočí na ďalšieho zlobivca. Fungujú v Príbehu a v Nekonečných vlnách.</p>
       <div id="chestbox"></div>
       <div class="grid" id="shop"></div>
@@ -1048,7 +1048,7 @@ function okIcon(c,sh,col){
 }
 okRegister(false);
 /* ---------- POMOCNÍCI ---------- */
-const PAL_KEY='rozpravkova-arena-pomocnici',PAL_COST=150;
+const PAL_KEY='rozpravkova-arena-pomocnici',PAL_COST=500;
 let pals=[];try{pals=JSON.parse(localStorage.getItem(PAL_KEY)||'[]')||[]}catch(e){pals=[]}
 const savePals=()=>{try{localStorage.setItem(PAL_KEY,JSON.stringify(pals))}catch(e){}};
 const BUDS=[{k:'fairy',n:'Víla Iskierka',sh:'star'},{k:'dog',n:'Psík Dunčo',sh:'bone'},{k:'owl',n:'Sovička Hú',sh:'book'},{k:'hedge',n:'Ježko Bodliak',sh:'leaf'},{k:'cat',n:'Mačička Mica',sh:'yarn'}];
