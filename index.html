@@ -2138,7 +2138,9 @@ function shop(){
   for(const b of $('shop').querySelectorAll('.pal'))b.onclick=()=>{const h=b.dataset.h;if(total<PAL_COST||pals.includes(h))return;total-=PAL_COST;pals.push(h);save();savePals();S.win();shop()};
   for(const b of $('shop').querySelectorAll('.buy:not(.pal)'))b.onclick=()=>{const w=b.dataset.w,c=cost(wlv[w]);if(total<c||wlv[w]>=5)return;total-=c;wlv[w]++;save();S.card();shop()};
 }
-function showTitle(){G=null;musFast=false;tbtn=[];$('tot').textContent=total?'Hviezdičky na vylepšenie v Dielni: '+total+'.':'';{const D1=daily(),n=D1.quests.filter(q=>q.done).length;$('dly').innerHTML='<b>Dnešné úlohy ('+n+' z 3):</b> '+D1.quests.map(q=>(q.done?'✓ ':'')+q.t+(q.done?'':' ('+q.c+'/'+q.n+')')).join(' · ')+'. Za každú dostaneš 15 ★. Plníš ich v Príbehu a v Nekonečných vlnách.'+(mega&&!mega.done?' <b>Mega úloha:</b> '+mega.t+' ('+mega.c+'/'+mega.n+'), odmena 100 ★.':'')}show('s-title')}
+function bankStars(){if(G&&!G.banked&&G.state!=='over'&&G.stars>0){total+=G.stars;G.banked=1;save()}}
+addEventListener('pagehide',bankStars);
+function showTitle(){bankStars();G=null;musFast=false;tbtn=[];$('tot').textContent=total?'Hviezdičky na vylepšenie v Dielni: '+total+'.':'';{const D1=daily(),n=D1.quests.filter(q=>q.done).length;$('dly').innerHTML='<b>Dnešné úlohy ('+n+' z 3):</b> '+D1.quests.map(q=>(q.done?'✓ ':'')+q.t+(q.done?'':' ('+q.c+'/'+q.n+')')).join(' · ')+'. Za každú dostaneš 15 ★. Plníš ich v Príbehu a v Nekonečných vlnách.'+(mega&&!mega.done?' <b>Mega úloha:</b> '+mega.t+' ('+mega.c+'/'+mega.n+'), odmena 100 ★.':'')}show('s-title')}
 function showCards(){
   G.state='cards';const pool=UPS.filter(u=>u.id!=='lv'||lvOf(G.hero)<5),ch=[];while(ch.length<3)ch.push(pool.splice(Math.random()*pool.length|0,1)[0]);
   G.choices=ch;
