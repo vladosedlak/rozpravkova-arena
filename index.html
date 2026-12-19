@@ -195,6 +195,7 @@ body.touch.playing header{display:none}
     <section class="scr" id="s-shop" hidden>
       <h2>Dielňa</h2>
       <p>Za hviezdičky si vylepši zbrane hrdinov. Máš <b id="shop-st">0</b> hviezdičiek.</p>
+      <p class="help"><b>Pomocníci:</b> každému hrdinovi môžeš kúpiť pomocníka za 150 ★. Pomocník ho sprevádza a strieľa na zlobivcov aj na súpera v Súboji. Pozor, s pomocníkom príde v Príbehu a vlnách dvakrát viac zlobivcov!</p>
       <p class="help">Novinka: čarovná truhla za 200 ★ posilní kúzlo jedného náhodného hrdinu. Kúzelné kamene: kúp zbrani kameň a klikni naň, aby ho zbraň nosila. Ohnivý zlobivcov podpáli, ľadový ich spomalí a bleskový preskočí na ďalšieho zlobivca. Fungujú v Príbehu a v Nekonečných vlnách.</p>
       <div id="chestbox"></div>
       <div class="grid" id="shop"></div>
@@ -420,7 +421,7 @@ const WEAPONS={
   ihla:{name:'Krajčírska ihla',desc:'Rýchlo hádže ostré ihly.',perk:{3:'ihla preletí cez viac zlobivcov',5:'dve ihly naraz'}},
   palica:{name:'Silácka palica',desc:'Pomalý, ale mohutný úder.',perk:{3:'širší úder',5:'úder dokola'}}
 };
-function wStats(id,lv){const L=lv-1,f=1-.06*L;switch(id){
+function wStats(id,lv){if(WEAPONS[id]&&WEAPONS[id].ok)return okStats(WEAPONS[id].ok,lv,(HEROES['ok'+id.slice(7)]||HEROES[id.slice(4)]||{}).pdmg||0);const L=lv-1,f=1-.06*L;switch(id){
   case'kosik':return{cd:.42*f,dmg:2+.5*L,range:74+8*L,span:lv>=5?Math.PI:1.3,muf:lv>=3,reach:82+8*L};
   case'prak':return{cd:.26*f,dmg:1+.35*L,n:lv>=5?3:lv>=3?2:1,reach:420};
   case'klobuk':return{cd:.7*f,dmg:1.5+.4*L,n:lv>=5?2:1,dist:200+15*L,r:lv>=3?16:12,reach:215+15*L};
@@ -788,6 +789,7 @@ function drawHrib(c,x,y,s,t,puff){
 }
 function drawWeaponIcon(c,id,x,y,s,t=0){
   c.save();c.translate(x,y);c.scale(s,s);
+  if(WEAPONS[id]&&WEAPONS[id].ok){okIcon(c,WEAPONS[id].ok.shape,WEAPONS[id].ok.col);c.restore();return}
   if(id==='kosik'){c.strokeStyle='#8a5a32';c.lineWidth=2.5;c.beginPath();c.arc(0,-2,10,Math.PI,0);c.stroke();ell(c,0,4,13,8,'#c58a4f');c.strokeStyle='#a06a38';c.lineWidth=1.2;for(let k=-8;k<=8;k+=4){c.beginPath();c.moveTo(k,-2);c.lineTo(k*.8,11);c.stroke()}c.fillStyle='#e8434b';c.beginPath();c.moveTo(-11,0);c.lineTo(11,0);c.lineTo(6,-4);c.lineTo(-6,-4);c.closePath();c.fill()}
   else if(id==='prak'){c.strokeStyle='#a0703f';c.lineWidth=3.5;c.lineCap='round';c.beginPath();c.moveTo(0,13);c.lineTo(0,2);c.lineTo(-8,-10);c.moveTo(0,2);c.lineTo(8,-10);c.stroke();c.strokeStyle='#e86aa2';c.lineWidth=1.8;c.beginPath();c.moveTo(-8,-10);c.quadraticCurveTo(0,-2,8,-10);c.stroke();circ(c,0,-5,4,'#7cc957')}
   else if(id==='klobuk'){c.rotate(-.2);ell(c,0,4,16,4.5,'#7a4b2e');ell(c,0,-1,9,7.5,'#8e5a37');c.fillStyle='#ffd84a';c.fillRect(-9,1,18,2.5);c.strokeStyle='#e8434b';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(5,-4);c.quadraticCurveTo(13,-16,19,-12);c.stroke()}
@@ -893,9 +895,8 @@ function okList(){try{return JSON.parse(localStorage.getItem(OK_KEY)||'[]')||[]}
 function okSave(list){try{localStorage.setItem(OK_KEY,JSON.stringify(list));return true}catch(e){return false}}
 function okRegister(sh=true){
   for(const k of Object.keys(HEROES))if(HEROES[k].photo)delete HEROES[k];
-  for(const o of okList()){HEROES[o.id]=o;if(!OKIMG[o.id]||OKIMG[o.id].src!==o.photo){const im=new Image();im.src=o.photo;OKIMG[o.id]=im}if(sh)SHORT[o.id]=o.name}
+  const LL=okList();let ch=false;for(const o of LL){if(!o.okw||o.v!==3){okMake(o);o.v=3;ch=true}HEROES[o.id]=o;WEAPONS[o.w]={name:o.okw.name,desc:o.okw.desc,perk:{3:'dve strely naraz',5:'tri strely naraz'},ok:o.okw};if(!wlv[o.w])wlv[o.w]=1;if(!OKIMG[o.id]||OKIMG[o.id].src!==o.photo){const im=new Image();im.src=o.photo;OKIMG[o.id]=im}if(sh)SHORT[o.id]=o.name}if(ch)okSave(LL)
 }
-okRegister(false);
 function drawPhotoHero(c,id,x,y,s,t,face,moving){
   const h=HEROES[id],im=OKIMG[id];
   c.save();c.translate(x,y);c.scale(s*face,s);
@@ -938,7 +939,7 @@ function okCrop(){
 function okMsg(t){$('ok-m').textContent=t}
 function okCards(){
   const L=okList();$('ok-n').textContent=L.length?'Tvoji hrdinovia z okolia ('+L.length+' z '+OK_MAX+'):':'Zatiaľ tu nie je žiadny hrdina. Vytvor prvého!';
-  $('ok-list').innerHTML=L.map(o=>`<div class="pick${okNew===o.id?' oknew':''}" data-h="${o.id}"><canvas width="240" height="200"></canvas><b>${o.name}</b><small><i>${o.epi}</i></small><small>Zbraň: ${WEAPONS[o.w].name}</small><small>${o.desc}</small><span class="bars"><span>Rýchlosť</span><i style="width:${o.stats[0]*20}%"></i><span>Srdiečka</span><i style="width:${o.stats[1]*20}%"></i><span>Kúzlo</span><i style="width:${o.stats[2]*20}%"></i></span><span class="row"><button class="buy okp">Hrať</button><button class="opt okd">Zmazať</button></span></div>`).join('');
+  $('ok-list').innerHTML=L.map(o=>`<div class="pick${okNew===o.id?' oknew':''}" data-h="${o.id}"><canvas width="240" height="200"></canvas><b>${o.name}</b><small><i>${o.epi}</i></small><small><strong>Zbraň: ${WEAPONS[o.w].name}.</strong> ${WEAPONS[o.w].desc}</small><small>Schopnosť: ${o.pas}</small><small>${o.desc}</small><span class="bars"><span>Rýchlosť</span><i style="width:${o.stats[0]*20}%"></i><span>Srdiečka</span><i style="width:${o.stats[1]*20}%"></i><span>Kúzlo</span><i style="width:${o.stats[2]*20}%"></i></span><span class="row"><button class="buy okp">Hrať</button><button class="opt okd">Zmazať</button></span></div>`).join('');
   for(const d of $('ok-list').querySelectorAll('.pick')){const id=d.dataset.h,c=d.querySelector('canvas').getContext('2d');c.scale(2,2);const draw=()=>{c.clearRect(0,0,120,100);drawHero(c,id,52,60,2.1,0,1,false);drawWeaponIcon(c,HEROES[id].w,100,74,1.2,.3)};draw();if(OKIMG[id]&&!OKIMG[id].complete)OKIMG[id].addEventListener('load',draw);
     d.querySelector('.okp').onclick=()=>{audio();S.click();showHero=pickHero=id;pickMap='random';startEndless()};
     d.querySelector('.okd').onclick=()=>{S.click();if(d.dataset.sure){okSave(okList().filter(o=>o.id!==id));okRegister();okMsg('Hrdina je zmazaný.');okCards()}else{d.dataset.sure=1;d.querySelector('.okd').textContent='Naozaj zmazať?'}}}
@@ -958,13 +959,121 @@ function okSetup(){
     const name=okClean($('ok-name').value).slice(0,16),desc=okClean($('ok-desc').value).slice(0,160);
     if(!okImg){okMsg('Najprv pridaj fotku.');return}if(!name){okMsg('Napíš meno hrdinu.');return}if(desc.length<3){okMsg('Napíš krátky popis, aký ten človek je.');return}
     const L=okList();if(L.length>=OK_MAX){okMsg('Viac ako '+OK_MAX+' hrdinov sa nezmestí. Niektorého zmaž.');return}
-    const {photo,shirt}=okCrop(),h=okGen(name,desc,photo,shirt);h.id='ok'+Date.now().toString(36);
+    const {photo,shirt}=okCrop(),h=okGen(name,desc,photo,shirt);h.id='ok'+Date.now().toString(36);okMake(h);
     $('ok-make').disabled=true;okMsg('Čarujem hrdinu…');S.magic();
     setTimeout(()=>{L.push(h);if(!okSave(L)){okMsg('Hrdina sa nezmestil do pamäte. Zmaž niektorého iného.');$('ok-make').disabled=false;return}
       okRegister();okNew=h.id;S.win();okMsg(name+' je hotový hrdina! Klikni na Hrať.');okImg=null;fi.value='';$('ok-name').value='';$('ok-desc').value='';okPreview();okCards();
       const el=$('ok-list').querySelector('.oknew');if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})},900)};
   $('b-okback').onclick=()=>{S.click();showTitle()};
 }
+/* --- vlastné zbrane a kúzla hrdinov z okolia --- */
+const OK_TH=[
+  [/futbal|lopt/,'ball','Kopačková lopta','bounce','nova','Gólová smršť','vykopne lopty do všetkých strán'],
+  [/hokej|puk/,'puck','Hokejový puk','pierce','dash','Hokejový nájazd','vyrazí ako blesk a nič ho nezastaví'],
+  [/spiev|spev|hudb|gitar|klavir|husl|bubn/,'note','Čarovné noty','home','freeze','Uspávanka','zahrá pieseň a zlobivci okolo zaspia'],
+  [/kresl|mal|pastel|farbi/,'pencil','Farebné pastelky','straight','big','Dúhový ťah','nakreslí obrovskú dúhovú guľu'],
+  [/pec|kolac|var|kuch|torta|babk/,'cupcake','Lietajúce muffiny','straight','heal','Babkina hostina','zje dobrotu a doplní si srdiečka'],
+  [/sladk|maskrt|cokol|cukr|zmrzl|lizan/,'candy','Cukríkomet','bounce','swarm','Cukríkový roj','vypustí roj cukríkov, ktoré samy hľadajú zlobivcov'],
+  [/kniz|cita|skol|mudr|ucit|vedec|pocit|chytr/,'book','Lietajúca kniha','boom','shield','Múdra hlava','vyčaruje štít z písmen'],
+  [/kvet|zahrad|rastl|prirod/,'flower','Kvetinky','straight','nova','Kvetinový kruh','rozkvitne kruh kvetov dokola'],
+  [/pes|psik|psa|kost/,'bone','Psia kosť','boom','swarm','Psia svorka','zavolá kamarátov, ktorí bežia na zlobivcov'],
+  [/macka|macic|mack|klbk|plet/,'yarn','Klbko vlny','bounce','freeze','Zamotanie','zamotá zlobivcov do vlny'],
+  [/zim|sneh|lyz|korcul|sanku/,'snow','Snehové vločky','stun','freeze','Mráz','zmrazí všetkých zlobivcov okolo'],
+  [/ohen|hasic|drak|horuc/,'fire','Ohnivé guľky','straight','nova','Ohnivý kruh','vybuchne ohnivým kruhom'],
+  [/tanc|balet|gymnast|princez/,'star','Hviezdičky','home','dash','Piruetka','roztočí sa a preletí cez zlobivcov'],
+  [/siln|zapas|vzpier|posilnov|box|otec|tato|ocko/,'fist','Silácka päsť','melee','stomp','Obrie dupnutie','dupne tak, že všetkých odhodí'],
+  [/rychl|beh|sport|bicyk|kolobez|skac/,'bolt','Rýchle blesky','pierce','zap','Bleskový zásah','trafí bleskom sedem zlobivcov naraz'],
+  [/lego|stav|kock|vyrab/,'block','Stavebné kocky','straight','big','Veľká kocka','hodí obrovskú kocku, ktorá všetko prerazí'],
+  [/mam|mamk|laska|srdc|dobr|mil/,'heart','Srdiečka','home','heal','Láskavé objatie','doplní si srdiečka a zrýchli sa'],
+  [/les|strom|turist|vylet|hrib/,'leaf','Lístky','stun','zap','Lesný hnev','privolá blesky z lesa'],
+  [/hra|kamarat|smies|vtip/,'ball','Skákacia loptička','bounce','swarm','Partia kamarátov','privolá kamarátov, ktorí sa rozbehnú na zlobivcov']];
+const OK_DEF=[[null,'star','Hviezdičky','home','nova','Hviezdna smršť','rozhodí hviezdy do všetkých strán'],[null,'heart','Srdiečka','straight','heal','Láskavé objatie','doplní si srdiečka a zrýchli sa'],[null,'bolt','Rýchle blesky','pierce','zap','Bleskový zásah','trafí bleskom sedem zlobivcov naraz'],[null,'flower','Kvetinky','straight','freeze','Kvetinový spánok','zlobivci okolo zaspia vo vôni kvetov']];
+const OK_BEH={straight:'Strieľa rovno pred seba.',bounce:'Strely sa odrážajú od prekážok.',home:'Strely samy hľadajú zlobivcov.',pierce:'Strely preletia cez viac zlobivcov.',boom:'Letí ako bumerang a vráti sa späť.',melee:'Silný úder zblízka.',stun:'Strely zlobivcov na chvíľu zmrazia.'};
+const OK_BOT={nova:'hrasko',freeze:'rapunzel',heal:'janicko',shield:'snehulienka',big:'popoluska',stomp:'valibuk',dash:'palculienka',zap:'krajcirik',swarm:'mysiak'};
+const OK_PAS=[[/rychl|beh|sport/,'Rýchle nohy (behá rýchlejšie)','spd'],[/siln|odvazn|statocn|velk/,'Silné srdce (srdiečko navyše)','hp'],[/mudr|chytr|kuzl|car|napad/,'Rýchle kúzlo (kúzlo sa nabije skôr)','acd'],[/presn|strel|luk|hra/,'Ostré oko (silnejšie strely)','dmg']];
+function okMake(h){
+  const n=okNorm(h.who+' '),hs=okHash(h.name+h.who),m=OK_TH.filter(t=>t[0].test(n));
+  const wt=m[0]||OK_DEF[hs%OK_DEF.length],stt=m[1]||(m.length?OK_DEF[(hs>>4)%OK_DEF.length]:wt),[,shape,wn,beh]=wt,[,,,,sp,spn,spd]=stt;
+  const pas=(OK_PAS.find(x=>x[0].test(n))||OK_PAS[hs%OK_PAS.length]),xs=wn.split(' ').pop().toLowerCase();
+  const wd=OK_BEH[beh];
+  h.okw={shape,beh,col:h.col,name:wn,desc:wd};h.w='okw_'+h.id;h.sp=sp;h.spn=spn;h.base=OK_BOT[sp];h.pas=pas[1];
+  h.desc='Kúzlo '+spn+': '+spd+'.';
+  if(pas[2]==='spd')h.speed+=20;if(pas[2]==='hp')h.hp+=1;if(pas[2]==='acd')h.acd=Math.round(HEROES[OK_BOT[sp]].acd*.75*10)/10;else h.acd=HEROES[OK_BOT[sp]].acd;h.pdmg=pas[2]==='dmg'?.5:0;h.v=3;
+  return h}
+function okStats(o,lv,pd=0){const L=lv-1,f=1-.06*L,B={straight:[.3,1.3,420],bounce:[.36,1.4,400],home:[.36,1.2,400],pierce:[.38,1.4,460],boom:[.65,1.7,230],melee:[.42,2.6,90],stun:[.34,1.2,400]}[o.beh];
+  return{cd:B[0]*f,dmg:B[1]+.4*L+pd,n:lv>=5?3:lv>=3?2:1,reach:B[2]+(o.beh==='melee'?8*L:0),range:80+8*L,span:lv>=5?Math.PI:1.4}}
+function okFire(p,o,st,dmg,own,tg,hit){
+  const a=Math.atan2(p.ay,p.ax);
+  if(o.beh==='melee'){G.swings.push({kind:'melee',w:p.w,a,t:.22,max:.22,range:st.range,p,span:st.span});S.swing();
+    for(const e of tg){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy)||1,ea=Math.atan2(dy,dx),da=Math.abs(Math.atan2(Math.sin(ea-a),Math.cos(ea-a)));if(d<st.range+e.r&&(da<st.span||d<e.r+p.r+8))hit(e,dmg,dx/d,dy/d,340)}return}
+  for(let i=0;i<st.n;i++){const aa=a+(i-(st.n-1)/2)*(o.beh==='boom'?.5:.2),sp=o.beh==='pierce'?620:o.beh==='boom'?430:480,s={x:p.x,y:p.y-6,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,r:o.beh==='boom'?11:8,dmg,kind:'okshot',sh:o.shape,col:o.col,life:o.beh==='pierce'?.8:1.1,own,p};
+    if(o.beh==='bounce')s.bounce=2;if(o.beh==='home')s.home=true;if(o.beh==='pierce'){s.pierce=3;s.hits=new Map()}if(o.beh==='stun')s.stun=true;
+    if(o.beh==='boom')Object.assign(s,{kind:'hat',look:'ok',life:3,go:0,dist:st.reach-20,back:false,hits:new Map()});
+    G.shots.push(s)}
+  ({bounce:S.throw,home:S.twinkle,pierce:S.whip,boom:S.bubble}[o.beh]||S.shoot)()}
+function okSpell(p,sp,ar,T,hit,k,K){
+  const o=WEAPONS[p.w].ok,D=dm(p),shot=(aa,v,ex)=>G.shots.push(Object.assign({x:p.x,y:p.y-6,vx:Math.cos(aa)*v,vy:Math.sin(aa)*v,r:9,dmg:2*D*k,kind:'okshot',sh:o.shape,col:o.col,life:1.1,own:p.team,p},ex||{}));
+  ftxt(p.x,p.y-50,HEROES[p.id].spn+'!');
+  if(sp==='nova'){const n=K?24:16;for(let i=0;i<n;i++)shot(i/n*TAU,380);S.peas();S.magic()}
+  else if(sp==='swarm'){const a=Math.atan2(p.ay,p.ax),n=K?10:6;for(let i=0;i<n;i++)shot(a+(i-(n-1)/2)*.3,320,{home:true,life:3,r:10});S.giggle()}
+  else if(sp==='big'){const a=Math.atan2(p.ay,p.ax);for(const q of K?[-.3,0,.3]:[0])shot(a+q,380,{r:24,dmg:3*D*k,life:1.4,pierce:99,hits:new Map()});S.magic();S.boing()}
+  else if(sp==='freeze'){S.sing();ring(p.x,p.y,'#cfe9ff',24,280);for(const t of T){if(Math.hypot(t.x-p.x,t.y-p.y)>270*(K?1.35:1))continue;if(ar){if(t.shield<=0&&t.jump<=0)t.trap=1.2*(K?1.6:1)}else if(t.boss)t.pat+=1.5*k;else t.trap=3.2*k}}
+  else if(sp==='heal'){p.hp=Math.min(p.max,p.hp+(K?4:2));p.boost=3.5*k;S.heart();poof(p.x,p.y,12)}
+  else if(sp==='shield'){p.shield=(ar?2.5:3.5)*k;S.shield();ring(p.x,p.y,'#e9e4ff')}
+  else if(sp==='dash'){p.boost=3*k;p.inv=Math.max(p.inv,1.2*k);for(let i=0;i<8;i++)shot(i/8*TAU,300,{life:.5,pierce:2,hits:new Map()});S.whip();S.magic()}
+  else if(sp==='zap'){const n=K?12:7,ls=T.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).filter(t=>Math.hypot(t.x-p.x,t.y-p.y)<620).slice(0,n);G.zaps=G.zaps||[];
+    for(const t of ls){G.zaps.push({x1:p.x,y1:p.y-10,x2:t.x,y2:t.y-8,t:.3});const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy)||1;hit(t,3*D*k,dx/d,dy/d,200)}S.zap()}
+  else{S.land();S.boing();G.shake=.3;ring(p.x,p.y,'#fff7d6',24,260);const R=135*(K?1.4:1);for(const t of T){const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy)||1;if(d<R+t.r)hit(t,3*D*k,dx/d,dy/d,440)}}
+}
+function okIcon(c,sh,col){
+  const dk=okShade(col,-.35);
+  if(sh==='ball'){circ(c,0,0,10,'#fff');c.fillStyle='#3a2230';c.beginPath();for(let i=0;i<5;i++){const a=i/5*TAU-Math.PI/2;c.lineTo(Math.cos(a)*4,Math.sin(a)*4)}c.fill();for(let i=0;i<5;i++){const a=i/5*TAU-Math.PI/2;circ(c,Math.cos(a)*9,Math.sin(a)*9,2.4,'#3a2230')}c.strokeStyle='#3a2230';c.lineWidth=1;c.beginPath();c.arc(0,0,10,0,TAU);c.stroke()}
+  else if(sh==='puck'){ell(c,0,2,10,5,'#2a2a33');ell(c,0,-1,10,5,'#45454f')}
+  else if(sh==='note'){circ(c,-4,5,4.5,col);c.fillStyle=col;c.fillRect(-0.5,-10,2.5,15);c.beginPath();c.moveTo(2,-10);c.quadraticCurveTo(10,-6,7,1);c.quadraticCurveTo(7,-5,2,-5);c.fill()}
+  else if(sh==='pencil'){c.save();c.rotate(-.7);c.fillStyle=col;c.fillRect(-10,-3,15,6);tri(c,5,-3,5,3,11,0,'#f6d9b0');tri(c,9,-1,9,1,11,0,'#3a2230');c.fillStyle='#ff9fb5';c.fillRect(-12,-3,2.5,6);c.restore()}
+  else if(sh==='cupcake'){c.fillStyle='#c58a4f';c.beginPath();c.moveTo(-7,0);c.lineTo(7,0);c.lineTo(5,9);c.lineTo(-5,9);c.fill();circ(c,0,-2,7.5,col);circ(c,0,-9,2.4,'#e8434b')}
+  else if(sh==='candy'){tri(c,-6,0,-12,-5,-12,5,dk);tri(c,6,0,12,-5,12,5,dk);circ(c,0,0,6.5,col);c.strokeStyle='#fff';c.lineWidth=1.6;c.beginPath();c.arc(0,0,3.5,0,4);c.stroke()}
+  else if(sh==='book'){c.fillStyle=dk;c.fillRect(-10,-7,20,14);c.fillStyle='#fff';c.fillRect(-9,-6,8.5,12);c.fillRect(.5,-6,8.5,12);c.fillStyle=col;c.fillRect(-1,-7,2,14)}
+  else if(sh==='flower'){for(let i=0;i<5;i++){const a=i/5*TAU;circ(c,Math.cos(a)*5.5,Math.sin(a)*5.5,4.2,col)}circ(c,0,0,3.6,'#ffd84a')}
+  else if(sh==='bone'){c.fillStyle='#f6efe2';c.fillRect(-7,-2.5,14,5);for(const x of[-8,8])for(const y of[-3,3])circ(c,x,y,3.2,'#f6efe2')}
+  else if(sh==='yarn'){circ(c,0,0,9,col);c.strokeStyle=dk;c.lineWidth=1.3;for(const r of[3,6]){c.beginPath();c.arc(-2,-1,r,.5,3.6);c.stroke()}c.beginPath();c.moveTo(8,4);c.quadraticCurveTo(14,8,12,12);c.stroke()}
+  else if(sh==='snow'){c.strokeStyle='#e9f6ff';c.lineWidth=2.4;c.lineCap='round';for(let i=0;i<3;i++){const a=i/3*Math.PI;c.beginPath();c.moveTo(Math.cos(a)*10,Math.sin(a)*10);c.lineTo(-Math.cos(a)*10,-Math.sin(a)*10);c.stroke()}circ(c,0,0,2.4,'#9fd4ff')}
+  else if(sh==='fire'){c.fillStyle='#ff8a3d';c.beginPath();c.moveTo(0,-11);c.quadraticCurveTo(10,-2,7,5);c.quadraticCurveTo(0,12,-7,5);c.quadraticCurveTo(-10,-2,0,-11);c.fill();circ(c,0,3,4.5,'#ffd84a')}
+  else if(sh==='fist'){circ(c,0,0,9,'#ffd9c0');for(let i=0;i<4;i++)circ(c,-5+i*3.4,-6,2.4,'#f2c2a4');c.fillStyle=col;c.fillRect(-9,5,18,5)}
+  else if(sh==='bolt'){c.fillStyle='#ffd84a';c.beginPath();c.moveTo(3,-12);c.lineTo(-6,1);c.lineTo(0,1);c.lineTo(-3,12);c.lineTo(7,-2);c.lineTo(1,-2);c.closePath();c.fill();c.strokeStyle=col;c.lineWidth=1.2;c.stroke()}
+  else if(sh==='block'){c.fillStyle=col;c.fillRect(-9,-7,18,14);for(const x of[-4.5,4.5])circ(c,x,-8,3,dk)}
+  else if(sh==='heart'){heartPath(c,0,-9,18);c.fillStyle=col==='#eef0f4'?'#e8434b':col;c.fill()}
+  else if(sh==='leaf'){ell(c,0,0,10,5,'#5fae43',-.6);c.strokeStyle='#3f7f3a';c.lineWidth=1;c.beginPath();c.moveTo(-7,5);c.lineTo(7,-5);c.stroke()}
+  else{starPath(c,0,0,10,0);c.fillStyle='#ffd84a';c.fill();c.strokeStyle=col;c.lineWidth=1.2;c.stroke()}
+}
+okRegister(false);
+/* ---------- POMOCNÍCI ---------- */
+const PAL_KEY='rozpravkova-arena-pomocnici',PAL_COST=150;
+let pals=[];try{pals=JSON.parse(localStorage.getItem(PAL_KEY)||'[]')||[]}catch(e){pals=[]}
+const savePals=()=>{try{localStorage.setItem(PAL_KEY,JSON.stringify(pals))}catch(e){}};
+const BUDS=[{k:'fairy',n:'Víla Iskierka',sh:'star'},{k:'dog',n:'Psík Dunčo',sh:'bone'},{k:'owl',n:'Sovička Hú',sh:'book'},{k:'hedge',n:'Ježko Bodliak',sh:'leaf'},{k:'cat',n:'Mačička Mica',sh:'yarn'}];
+const budOf=id=>{const i=Object.keys(HEROES).indexOf(id);return BUDS[(i<0?okHash(id):i)%BUDS.length]};
+function updBuds(dt){
+  if(!G||G.kind==='hide')return;
+  if(!G.buds){const own=(G.arena?G.ps:G.heroes)||[];G.buds=own.filter(h=>h.ctrl!=='bot'&&pals.includes(h.id)).map(o=>({o,x:o.x-34,y:o.y+10,cd:1.5,b:budOf(o.id),face:1,moving:false,t:Math.random()*5}))}
+  for(const u of G.buds){const o=u.o;u.t+=dt;if(o.alive===false||o.respawn>0)continue;
+    const tx=o.x-30*(o.face||1),ty=o.y+12,dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy);u.moving=d>6;if(d>400){u.x=tx;u.y=ty}else{u.x+=dx*Math.min(1,dt*5);u.y+=dy*Math.min(1,dt*5)}
+    if(Math.abs(dx)>3)u.face=dx>0?1:-1;
+    if(G.state!=='play'||G.freeze>0)continue;u.cd-=dt;if(u.cd>0)continue;
+    const T=tgts(o).filter(e=>e.alive!==false&&!e.dead&&!(e.born>0)&&!(e.respawn>0)),e=nearest(u,T,G.kind==='duel'?560:380);if(!e)continue;
+    u.cd=G.kind==='duel'?1.6:.85;const a=Math.atan2(e.y-u.y,e.x-u.x);u.face=Math.cos(a)>0?1:-1;
+    G.shots.push({x:u.x,y:u.y-8,vx:Math.cos(a)*440,vy:Math.sin(a)*440,r:7,dmg:1.2*(G.arena?1:dm(o)),kind:'okshot',sh:u.b.sh,col:'#ffd84a',life:1,own:o.team,p:o,home:true});tone(900+Math.random()*300,.05,{type:'triangle',vol:.04,slide:1.3})}
+}
+function drawBud(c,k,x,y,s,t,face,moving){
+  c.save();c.translate(x,y);c.scale(s*face,s);c.translate(0,moving?-Math.abs(Math.sin(t*14))*2.5:Math.sin(t*3)*1.2);
+  if(k==='fairy'){c.translate(0,-10+Math.sin(t*4)*3);c.globalAlpha=.75;ell(c,-7,-4,7,4,'#cfe9ff',-.5);ell(c,7,-4,7,4,'#cfe9ff',.5);c.globalAlpha=1;
+    c.fillStyle='#ff9fd0';c.beginPath();c.moveTo(-6,8);c.quadraticCurveTo(0,-4,6,8);c.closePath();c.fill();circ(c,0,-3,6,'#ffe2cc');circ(c,0,-7,5,'#ffd84a');circ(c,0,-3,0,'#000');eyes(c,0,-3,2,1.1);starPath(c,9,4,3,t*3);c.fillStyle='#fff6a0';c.fill()}
+  else if(k==='dog'){ell(c,0,4,9,6,'#c58a4f');circ(c,6,-3,6,'#c58a4f');ell(c,3,-6,2.5,5,'#7a4b2e',.4);circ(c,11,-2,1.6,'#3a2230');circ(c,7,-4,1.1,'#3a2230');ell(c,-4,10,2,2,'#7a4b2e');ell(c,4,10,2,2,'#7a4b2e');c.strokeStyle='#c58a4f';c.lineWidth=2.4;c.lineCap='round';c.beginPath();c.moveTo(-8,2);c.lineTo(-12,-3+Math.sin(t*12)*2);c.stroke()}
+  else if(k==='owl'){c.translate(0,-6+Math.sin(t*5)*2);ell(c,0,2,8,9,'#a87a54');ell(c,0,4,5,6,'#f6d9b0');circ(c,-3,-3,3.2,'#fff');circ(c,3,-3,3.2,'#fff');circ(c,-3,-3,1.6,'#3a2230');circ(c,3,-3,1.6,'#3a2230');tri(c,-1.4,0,1.4,0,0,2.6,'#f29f4b');tri(c,-7,-6,-4,-6,-7,-10,'#a87a54');tri(c,7,-6,4,-6,7,-10,'#a87a54');ell(c,-8,3,2.5,5,'#8a5a32',.3+Math.sin(t*10)*.3);ell(c,8,3,2.5,5,'#8a5a32',-.3-Math.sin(t*10)*.3)}
+  else if(k==='hedge'){c.fillStyle='#6b4a2e';c.beginPath();for(let i=0;i<9;i++){const a=Math.PI+i/8*Math.PI;c.lineTo(Math.cos(a)*(i%2?7:11),2+Math.sin(a)*(i%2?7:11))}c.closePath();c.fill();ell(c,6,4,5,4,'#f6d9b0');circ(c,10.5,3.5,1.4,'#3a2230');circ(c,6,2,1,'#3a2230');ell(c,-3,8,2,1.6,'#6b4a2e');ell(c,3,8,2,1.6,'#6b4a2e')}
+  else{ell(c,0,5,8,6,'#9aa0a8');circ(c,5,-3,6,'#9aa0a8');tri(c,1,-7,3,-12,5,-7,'#9aa0a8');tri(c,6,-7,9,-12,10,-6,'#9aa0a8');circ(c,3.5,-3,1.1,'#3a2230');circ(c,7.5,-3,1.1,'#3a2230');circ(c,5.5,-1,.9,'#ff9fb5');c.strokeStyle='#9aa0a8';c.lineWidth=2.4;c.lineCap='round';c.beginPath();c.moveTo(-7,3);c.quadraticCurveTo(-13,-2,-10,-8+Math.sin(t*6)*2);c.stroke()}
+  c.restore()}
+function drawBuds(){if(!G||!G.buds)return;for(const u of G.buds){if(u.o.alive===false||u.o.respawn>0)continue;ell(ctx,u.x,u.y+12,9,3,'rgba(50,80,40,.2)');drawBud(ctx,u.b.k,u.x,u.y,1.6,u.t,u.face,u.moving)}}
 
 /* ---------- MAPY ---------- */
 let OBS=[];
@@ -1053,6 +1162,7 @@ function attack(p){
   weaponFire(p,p.w,st,st.dmg*dm(p),p.team,tgts(p),hitT(p));
 }
 function weaponFire(p,w,st,dmg,own,tg,hit){
+  if(WEAPONS[w]&&WEAPONS[w].ok){okFire(p,WEAPONS[w].ok,st,dmg,own,tg,hit);return}
   const a=Math.atan2(p.ay,p.ax);
   if(w==='kosik'||w==='palica'||w==='mec'){G.swings.push({kind:'melee',w,a,t:w==='palica'?.26:.2,max:w==='palica'?.26:.2,range:st.range,p,span:st.span});w==='palica'?S.land():S.swing();
     if(st.wave)G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(a)*460,vy:Math.sin(a)*460,r:13,dmg:dmg*.7,kind:'slash',life:.5,own,p,pierce:2,hits:new Map()});
@@ -1086,7 +1196,7 @@ function moveShot(s,dt){
     else{const dx=s.p.x-s.x,dy=s.p.y-6-s.y,d=Math.hypot(dx,dy)||1;s.vx=dx/d*480;s.vy=dy/d*480;if(d<18||(s.p.alive===false))s.life=0}
     for(const[k,v]of s.hits)if(v-dt<=0)s.hits.delete(k);else s.hits.set(k,v-dt)}
   s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
-  if((s.kind==='spark'&&s.home)||s.kind==='mmouse'){const tg=nearest(s,tgts(s.p),s.kind==='mmouse'?520:280);if(tg){const sp=Math.hypot(s.vx,s.vy),a0=Math.atan2(s.vy,s.vx),a1=Math.atan2(tg.y-s.y,tg.x-s.x);let da=Math.atan2(Math.sin(a1-a0),Math.cos(a1-a0));const mx=(s.kind==='mmouse'?7:5)*dt;da=clamp(da,-mx,mx);s.vx=Math.cos(a0+da)*sp;s.vy=Math.sin(a0+da)*sp}}
+  if((s.home&&(s.kind==='spark'||s.kind==='okshot'))||s.kind==='mmouse'){const tg=nearest(s,tgts(s.p),s.kind==='mmouse'?520:280);if(tg){const sp=Math.hypot(s.vx,s.vy),a0=Math.atan2(s.vy,s.vx),a1=Math.atan2(tg.y-s.y,tg.x-s.x);let da=Math.atan2(Math.sin(a1-a0),Math.cos(a1-a0));const mx=(s.kind==='mmouse'?7:5)*dt;da=clamp(da,-mx,mx);s.vx=Math.cos(a0+da)*sp;s.vy=Math.sin(a0+da)*sp}}
   if(s.kind!=='hat'){if(s.x<B.x0-30||s.x>B.x1+30||s.y<B.y0-40||s.y>B.y1+30)s.life=0;else if(inObs(s.x,s.y)){const b=s.bounce>0&&OBS.find(o=>Math.hypot(s.x-o.x,s.y-o.y)<o.r);
     if(b){const nx=(s.x-b.x)/(Math.hypot(s.x-b.x,s.y-b.y)||1),ny=(s.y-b.y)/(Math.hypot(s.x-b.x,s.y-b.y)||1),dd=s.vx*nx+s.vy*ny;s.vx-=2*dd*nx;s.vy-=2*dd*ny;s.x=b.x+nx*(b.r+2);s.y=b.y+ny*(b.r+2);s.bounce--;s.life=Math.max(s.life,.6);S.blop()}else{s.life=0;poof(s.x,s.y,4)}}}
 }
@@ -1095,6 +1205,7 @@ function ability(p){
   if(G.kind==='hide'){if(p.role==='seek'&&G.count>0)return;p.acd=6;p.boost=1.6;S.whip();poof(p.x,p.y,6);return}
   p.acd=HEROES[p.id].acd*(G.arena?1.2:G.up.acd);quest('spell');
   const ar=G.arena,T=tgts(p),hit=hitT(p),k=SPX(p),K=k>1;
+  if(HEROES[p.id].sp){okSpell(p,HEROES[p.id].sp,ar,T,hit,k,K);return}
   if(K){ring(p.x,p.y,'#ffd84a',22,240);for(let i=0;i<8;i++)G.parts.push({x:p.x+rnd(-20,20),y:p.y-20,vx:rnd(-90,90),vy:-rnd(80,200),g:200,life:.9,max:.9,sh:0,rot:0,col:'#ffd84a',sz:rnd(4,7)})}
   if(bid(p.id)==='ciap'){if(ar){p.hp=Math.min(p.max,p.hp+(K?2:1));G.picks.push({tp:'cakefx',x:p.x,y:p.y-30,t:0})}else{G.cake={x:clamp(p.x+p.face*26,B.x0,B.x1),y:p.y+4,t:4.5*k,max:4.5*k}}S.magic();poof(p.x,p.y,10)}
   else if(bid(p.id)==='hrasko'){const n=K?24:16;for(let i=0;i<n;i++){const a=i/n*TAU;G.shots.push({x:p.x,y:p.y,vx:Math.cos(a)*360,vy:Math.sin(a)*360,r:6,dmg:2*dm(p)*k,kind:'pea',life:1,own:p.team,p})}S.peas()}
@@ -1163,7 +1274,8 @@ function nextWave(){
     for(let i=0;i<4+n*3+li+D().n;i++)q.push(L.mix[Math.random()*L.mix.length|0]);
     if(n===1&&li===0)for(let i=0;i<q.length;i++)if(q[i]==='hrib')q[i]='wolf';
     {const dq=G.quests&&G.quests.find(o=>o.id==='killT'&&!o.done);if(dq){const tq=dq.tp==='mouse'?'mice':dq.tp;for(let i=0;i<(tq==='mice'?2:3);i++)q.splice(1+(Math.random()*q.length|0),0,tq)}}
-    G.spawnQ=q;G.spawnT=2;G.spawnEvery=Math.max(.75,2.1-n*.2-li*.06);
+    if(G.heroes.some(h=>pals.includes(h.id))){q.push(...q.slice());G.palX=1}
+    G.spawnQ=q;G.spawnT=2;G.spawnEvery=(G.palX?.7:1)*Math.max(.75,2.1-n*.2-li*.06);
     if(G.endless){G.li=Math.min(7,n/2|0);G.spawnEvery=Math.max(.6,1.9-n*.06);musFast=false;
       if(n%5===0){G.bossId=['vlk','striga','drak','drak2'][(n/5-1)%4];G.bossT=3;musFast=true;banner('Vlna '+n,'Pozor, prichádza '+BOSS[G.bossId].name,3)}else banner(n===1?'Nekonečné vlny':'Vlna '+n,n===1?'Koľko vĺn zvládneš?':n%3===2?'Nájdi kúzelnú truhlicu!':'Zažeň zlobivcov!')}
     else banner(n===1?L.name:'Vlna '+n+' z '+L.waves,n===2?'Nájdi kúzelnú truhlicu!':n===1?'Level '+(li+1)+' · Vlna 1 z '+L.waves:'Zažeň zlobivcov!');
@@ -1238,6 +1350,7 @@ function hurtHero(sx,sy,h=G.hero){
   }
 }
 function updateStory(dt){
+  updBuds(dt);
   G.t+=dt;const spMul=D().sp;G.shake=Math.max(0,G.shake-dt);
   const live=G.enemies.filter(e=>!e.dead&&e.born<=0);
   for(const hh of G.heroes){
@@ -1536,6 +1649,7 @@ function botThink(p){
     else if(id==='bajaja'&&d>80&&d<300){p.lmx=(t.x-p.x)/d;p.lmy=(t.y-p.y)/d;ability(p)}}
 }
 function updateArena(dt){
+  updBuds(dt);
   G.t+=dt;G.shake=Math.max(0,G.shake-dt);stepParts(dt);
   for(const p of G.picks)p.t+=dt;G.picks=G.picks.filter(p=>!((p.tp==='cakefx'&&p.t>1.2)||(p.tp==='stalk'&&p.t>2.4)));
   if(G.freeze>0){G.freeze-=dt;if(G.freeze<=0&&G.after){const f=G.after;G.after=null;f()}return}
@@ -1721,7 +1835,8 @@ function drawSwings(){
 function drawShots(){
   const t=G.t;
   for(const s of G.shots){
-    if(s.kind==='pea'){circ(ctx,s.x,s.y,s.r,'#7cc957');circ(ctx,s.x-2,s.y-2,2,'rgba(255,255,255,.6)')}
+    if(s.kind==='okshot'||(s.kind==='hat'&&s.look==='ok')){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.kind==='hat'||s.sh==='ball'||s.sh==='star'||s.sh==='yarn'?t*10:Math.atan2(s.vy,s.vx)*(s.sh==='pencil'?1:0));const k=s.r/9;ctx.scale(k,k);okIcon(ctx,s.sh,s.col);ctx.restore()}
+    else if(s.kind==='pea'){circ(ctx,s.x,s.y,s.r,'#7cc957');circ(ctx,s.x-2,s.y-2,2,'rgba(255,255,255,.6)')}
     else if(s.kind==='muffin'){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(t*8);ctx.fillStyle='#c58a4f';ctx.fillRect(-6,-1,12,8);circ(ctx,0,-2,7,'#ffb6c6');circ(ctx,0,-7,2.5,'#e8434b');ctx.restore()}
     else if(s.kind==='hat'&&s.look==='pebble'){ctx.fillStyle='rgba(220,235,255,.5)';ctx.beginPath();ctx.arc(s.x,s.y,s.r+5,0,TAU);ctx.fill();ell(ctx,s.x,s.y,s.r,s.r*.8,'#fff');ell(ctx,s.x-2,s.y-2,s.r*.4,s.r*.3,'#e9f6ff')}
     else if(s.kind==='pebble'){ell(ctx,s.x,s.y,s.r+1,s.r*.8,'#d6d2de');ell(ctx,s.x-1,s.y-1,s.r*.7,s.r*.5,'#fff')}
@@ -1858,7 +1973,7 @@ function draw(){
     for(const hh of G.heroes)if(!hh.alive){heartPath(ctx,hh.x,hh.y-14,22);ctx.fillStyle='rgba(255,255,255,.6)';ctx.fill();txt(String(Math.ceil(hh.down)),hh.x,hh.y+2,16)}
     if(G.flee){const f=G.flee;if(bk(f.b)==='vlk')drawWolf(ctx,f.x,f.y,3,t,f.face,true);else if(bk(f.b)==='striga')drawWitch(ctx,f.x,f.y,1.5,t,f.face,0);else drawDragon(ctx,f.x,f.y,1.25,t,f.face,true,0,BOSS[f.b].col)}
   }
-  drawSwings();drawShots();drawEShots();drawParts();
+  drawBuds();drawSwings();drawShots();drawEShots();drawParts();
   if(G.zoneR&&G.zoneR<1100){ctx.save();ctx.beginPath();ctx.rect(0,0,MW,MH);ctx.arc(MW/2,MH/2,G.zoneR,0,TAU,true);ctx.fillStyle='rgba(150,100,210,.38)';ctx.fill('evenodd');ctx.restore();
     for(let k=0;k<40;k++){const a=k/40*TAU+t*.3;starPath(ctx,MW/2+Math.cos(a)*G.zoneR,MH/2+Math.sin(a)*G.zoneR,4,t);ctx.fillStyle='#f2e6ff';ctx.fill()}}
   ctx.restore();
@@ -2016,11 +2131,12 @@ function shop(){
   $('chestbox').innerHTML=`<div class="pick chestc"><canvas width="240" height="150" style="width:120px;height:75px"></canvas><b>Čarovná truhla</b><small>Otvor truhlu a z nej vypadne kúzlo pre jedného náhodného hrdinu. Jeho kúzlo bude o 150 % silnejšie, teda 2,5-krát.</small>${chestMsg?`<small style="color:#b8860b"><b>${chestMsg}</b></small>`:''}${chestH.length?`<small>Posilnení hrdinovia: ${chestH.map(k=>SHORT[k]).join(', ')}</small>`:''}${left.length?`<button class="buy" id="b-chest" ${total<CHEST_COST?'disabled':''}>Otvoriť za ${CHEST_COST} ★</button>`:'<small><b>Všetci hrdinovia majú silnejšie kúzlo ✓</b></small>'}</div>`}
   {const c=$('chestbox').querySelector('canvas').getContext('2d');c.scale(2,2);drawChestIcon(c,60,42,1.6,menuT)}
   if($('b-chest'))$('b-chest').onclick=()=>{const left=Object.keys(HEROES).filter(k=>!chestH.includes(k)&&!HEROES[k].photo);if(!left.length||total<CHEST_COST)return;total-=CHEST_COST;const h=left[Math.random()*left.length|0];chestH.push(h);chestMsg='Z truhly padlo kúzlo pre: '+HEROES[h].name+'!';save();saveChest();S.win();shop()};
-  $('shop').innerHTML=Object.entries(HEROES).filter(([k,h])=>!h.photo).map(([k,h])=>{const w=h.w,lv=wlv[w],wd=WEAPONS[w],pk=wd.perk[lv+1];
-    return `<div class="pick" data-w="${w}"><canvas width="240" height="200"></canvas><b>${wd.name}</b><small>${h.name}</small>${chestH.includes(k)?'<small style="color:#b8860b"><b>✦ Kúzlo 2,5× silnejšie</b></small>':''}<span class="lv" aria-label="úroveň ${lv} z 5">${'●'.repeat(lv)}${'○'.repeat(5-lv)}</span><small>${lv>=5?'Najvyššia úroveň!':'Ďalšia úroveň: silnejšia a rýchlejšia'+(pk?', '+pk:'')}</small>${lv>=5?'':`<button class="buy" data-w="${w}" ${total<cost(lv)?'disabled':''}>Vylepšiť za ${cost(lv)} ★</button>`}<div class="gemh">Kúzelné kamene:</div><div class="gems">${Object.entries(GEMS).map(([g,d])=>{const own=gems[w]&&gems[w].have&&gems[w].have.includes(g),on=gemOf(w)===g;return `<button class="gem" data-w="${w}" data-g="${g}" aria-pressed="${on}" ${!own&&total<d.cost?'disabled':''}><i style="background:${d.col}"></i>${d.name}${own?(on?' ✓':''):' '+d.cost+' ★'}</button>`}).join('')}</div></div>`}).join('');
+  $('shop').innerHTML=Object.entries(HEROES).map(([k,h])=>{const w=h.w,lv=wlv[w],wd=WEAPONS[w],pk=wd.perk[lv+1];
+    return `<div class="pick" data-w="${w}"><canvas width="240" height="200"></canvas><b>${wd.name}</b><small>${h.name}</small>${chestH.includes(k)?'<small style="color:#b8860b"><b>✦ Kúzlo 2,5× silnejšie</b></small>':''}<span class="lv" aria-label="úroveň ${lv} z 5">${'●'.repeat(lv)}${'○'.repeat(5-lv)}</span><small>${lv>=5?'Najvyššia úroveň!':'Ďalšia úroveň: silnejšia a rýchlejšia'+(pk?', '+pk:'')}</small>${lv>=5?'':`<button class="buy" data-w="${w}" ${total<cost(lv)?'disabled':''}>Vylepšiť za ${cost(lv)} ★</button>`}${pals.includes(k)?`<small style="color:#3f7f3a"><b>✓ Pomocník: ${budOf(k).n}</b></small>`:`<button class="buy pal" data-h="${k}" ${total<PAL_COST?'disabled':''}>Pomocník za ${PAL_COST} ★</button>`}<div class="gemh">Kúzelné kamene:</div><div class="gems">${Object.entries(GEMS).map(([g,d])=>{const own=gems[w]&&gems[w].have&&gems[w].have.includes(g),on=gemOf(w)===g;return `<button class="gem" data-w="${w}" data-g="${g}" aria-pressed="${on}" ${!own&&total<d.cost?'disabled':''}><i style="background:${d.col}"></i>${d.name}${own?(on?' ✓':''):' '+d.cost+' ★'}</button>`}).join('')}</div></div>`}).join('');
   for(const d of $('shop').querySelectorAll('.pick')){const c=d.querySelector('canvas').getContext('2d');c.scale(2,2);drawWeaponIcon(c,d.dataset.w,60,50,2.6,.3)}
   for(const b of $('shop').querySelectorAll('.gem'))b.onclick=()=>{const w=b.dataset.w,g=b.dataset.g,G2=gems[w]=gems[w]||{have:[],on:null};if(!G2.have.includes(g)){if(total<GEMS[g].cost)return;total-=GEMS[g].cost;G2.have.push(g);save();S.card()}else S.click();G2.on=G2.on===g&&G2.have.length&&b.getAttribute('aria-pressed')==='true'?null:g;saveGems();shop()};
-  for(const b of $('shop').querySelectorAll('.buy'))b.onclick=()=>{const w=b.dataset.w,c=cost(wlv[w]);if(total<c||wlv[w]>=5)return;total-=c;wlv[w]++;save();S.card();shop()};
+  for(const b of $('shop').querySelectorAll('.pal'))b.onclick=()=>{const h=b.dataset.h;if(total<PAL_COST||pals.includes(h))return;total-=PAL_COST;pals.push(h);save();savePals();S.win();shop()};
+  for(const b of $('shop').querySelectorAll('.buy:not(.pal)'))b.onclick=()=>{const w=b.dataset.w,c=cost(wlv[w]);if(total<c||wlv[w]>=5)return;total-=c;wlv[w]++;save();S.card();shop()};
 }
 function showTitle(){G=null;musFast=false;tbtn=[];$('tot').textContent=total?'Hviezdičky na vylepšenie v Dielni: '+total+'.':'';{const D1=daily(),n=D1.quests.filter(q=>q.done).length;$('dly').innerHTML='<b>Dnešné úlohy ('+n+' z 3):</b> '+D1.quests.map(q=>(q.done?'✓ ':'')+q.t+(q.done?'':' ('+q.c+'/'+q.n+')')).join(' · ')+'. Za každú dostaneš 15 ★. Plníš ich v Príbehu a v Nekonečných vlnách.'+(mega&&!mega.done?' <b>Mega úloha:</b> '+mega.t+' ('+mega.c+'/'+mega.n+'), odmena 100 ★.':'')}show('s-title')}
 function showCards(){
