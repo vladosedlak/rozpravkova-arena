@@ -75,6 +75,17 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(74,34,56,.22)
 @media(max-width:600px){.duo{grid-template-columns:minmax(0,1fr)}}
 
 .row[hidden],.p2box[hidden],.opt[hidden]{display:none}
+.okform{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:start;text-align:left;margin:10px 0}
+.okph{display:flex;flex-direction:column;align-items:center;gap:8px}
+#ok-cv{width:180px;height:180px;border-radius:20px;touch-action:none;cursor:grab;background:#f6ece2}
+.okfile{position:relative;overflow:hidden;display:inline-flex;align-items:center}.okfile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.okz{display:flex;align-items:center;gap:6px;margin:0}.okz input{width:110px}
+.okin label{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.okin input,.okin textarea{font:500 16px Fredoka,sans-serif;padding:8px 12px;border-radius:12px;border:2px solid #ead8c8;color:#4a2238;background:#fff;resize:vertical}
+.okin .big{margin:0}
+.oknew{border-color:var(--sun)}
+.pick .row{margin:6px 0 0}
+@media(max-width:600px){.okform{grid-template-columns:minmax(0,1fr)}}
 .mini{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0}
 .mini .opt{padding:4px 8px;font-size:14px;display:flex;flex-direction:column;align-items:center;line-height:1.15}
 .mini .opt canvas{width:54px;height:46px}
@@ -117,6 +128,7 @@ body.touch.playing header{display:none}
       <button class="big alt" id="b-duel">Súboj 1 v 1</button>
       <button class="big alt" id="b-hide">Schovávačka</button>
       <button class="big alt" id="b-shop">Dielňa</button>
+      <button class="big alt" id="b-okolie">Okolie</button>
       <button class="big alt" id="b-quiz">Kvíz</button>
       <p class="help" id="dly"></p>
       <form class="code" id="codef" autocomplete="off"><input id="codei" placeholder="Tajný kód" maxlength="30" aria-label="Tajný kód"><button class="opt" type="submit">Potvrdiť</button><span id="codem"></span></form>
@@ -199,6 +211,26 @@ body.touch.playing header{display:none}
       <p class="help">Kto hľadá, vidí len kúsok okolo seba. Kto sa skryje v kríku, toho nevidno. Pozor, keď sa v kríku hýbeš, lístie sa trasie! Kto sa schováva, môže sa premeniť na vec, napríklad na kameň alebo strom (Hráč 1: R, Hráč 2: kláves 3). Môže si aj vypnúť svoju polovicu obrazovky (Hráč 1: Q, Hráč 2: kláves 2), aby ho kamarát nevidel.</p>
       <button class="big alt" id="b-hback">Späť</button>
       <button class="big" id="b-hgo">Hrať!</button>
+    </section>
+    <section class="scr" id="s-okolie" hidden>
+      <h2>Okolie</h2>
+      <p>Vytvor hrdinov zo svojho okolia: seba, rodinu alebo kamarátov. Pridaj fotku, napíš meno a krátky popis, aký ten človek je. Hra z toho vyčaruje hrdinu s vlastnou zbraňou a kúzlom.</p>
+      <div class="okform">
+        <div class="okph"><canvas id="ok-cv" width="320" height="320" aria-label="Náhľad fotky"></canvas>
+          <label class="opt okfile">📷 Vybrať fotku<input type="file" id="ok-file" accept="image/*"></label>
+          <label class="help okz">Priblíženie <input type="range" id="ok-z" min="1" max="3" step="0.05" value="1"></label></div>
+        <div class="okin">
+          <label><b>Meno hrdinu</b><input id="ok-name" maxlength="16" placeholder="Napríklad Jonáš" autocomplete="off"></label>
+          <label><b>Popis osoby na fotke</b><textarea id="ok-desc" maxlength="160" rows="4" placeholder="Napríklad: môj brat, je rýchly, hrá futbal a má rád modrú farbu."></textarea></label>
+          <p class="help">Podľa popisu hra vyberie zbraň, kúzlo, silu aj farbu oblečenia. Skús slová ako rýchly, silný, múdry, futbal, spieva, kreslí, záhrada, zvieratká alebo farby.</p>
+          <button class="big" id="ok-make">Vyčarovať hrdinu</button>
+          <p id="ok-m" style="font-weight:600;min-height:24px"></p>
+        </div>
+      </div>
+      <p class="help">Fotky zostávajú iba v tomto zariadení a nikam sa neposielajú. Použi fotku človeka len vtedy, keď s tým súhlasí. Hrdinov z okolia nájdeš aj pri výbere hrdinu v ostatných hrách.</p>
+      <p id="ok-n" style="font-weight:600"></p>
+      <div class="grid" id="ok-list"></div>
+      <button class="big alt" id="b-okback">Späť</button>
     </section>
     <section class="scr" id="s-quiz" hidden>
       <h2>Náročný kvíz</h2>
@@ -491,6 +523,7 @@ function cheeks(c,x,y,dx){circ(c,x-dx,y,2.2,'rgba(255,110,140,.45)');circ(c,x+dx
 function smile(c,x,y,r){c.strokeStyle='#3a2230';c.lineWidth=1.4;c.lineCap='round';c.beginPath();c.arc(x,y,r,.2*Math.PI,.8*Math.PI);c.stroke()}
 
 function drawHero(c,id,x,y,s,t,face,moving){
+  if(HEROES[id]&&HEROES[id].photo){drawPhotoHero(c,id,x,y,s,t,face,moving);return}
   c.save();c.translate(x,y);c.scale(s*face,s);
   c.translate(0,moving?-Math.abs(Math.sin(t*12))*3:Math.sin(t*3));
   const lg=moving?Math.sin(t*12)*2.5:0;
@@ -824,6 +857,114 @@ function drawObs(c,o,k){
   else if(k==='pine'){c.fillStyle='#a87a54';c.fillRect(x-3,y+r*.4,6,r*.5);for(let k2=0;k2<3;k2++){const yy=y+r*.5-k2*r*.55,w=r*(1-k2*.25);tri(c,x-w,yy,x,yy-r*.8,x+w,yy,'#4f8f6a');tri(c,x-w*.6,yy-r*.3,x,yy-r*.8,x+w*.6,yy-r*.3,'#fff')}}
   else if(k==='ice'){c.fillStyle='#bfe4fa';c.beginPath();for(let k2=0;k2<6;k2++){const a=k2/6*TAU+.3,rr=k2%2?r:r*.75;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();tri(c,x-r*.3,y-r*.2,x,y-r*.6,x+r*.1,y-r*.1,'rgba(255,255,255,.7)')}
 }
+/* ---------- OKOLIE: hrdinovia z fotiek ---------- */
+const OK_KEY='rozpravkova-arena-okolie',OK_MAX=8,OKIMG={};
+const bid=id=>(HEROES[id]&&HEROES[id].base)||id;
+const OK_SPELL={ciap:'položí koláčik a zlobivci idú jesť',hrasko:'vystrelí kruh hráškov dokola',kocur:'veľký skok, pri dopade odhodí zlobivcov',rapunzel:'zaspieva a zlobivci okolo zaspia',snehulienka:'kúzelné zrkadielko chráni pred ranami',janicko:'perníková hostina doplní srdiečka a dodá rýchlosť',robin:'vystrelí vejár siedmich šípov',popoluska:'vypustí kotúľajúcu sa tekvicu',palculienka:'privolá lastovičku, ktorá ďobe zlobivcov',bajaja:'cval na bielom koni prerazí rad zlobivcov',mysiak:'privolá myšiu rodinku',marienka:'rozhodí svietiace kamienky, ktoré sa vrátia',dlhan:'natiahne ruky do všetkých strán',jakubko:'vyrastie čarovná fazuľa a zamotá zlobivcov',krajcirik:'sedem jednou ranou',valibuk:'silácke dupnutie odhodí všetkých okolo'};
+const OK_WORDS=[
+  [/futbal|hokej|sport|bez|rychl|skac|bicyk|kolobez/,'kocur'],[/luk|strel|terc|lukostr/,'robin'],[/spiev|spev|hudb|gitar|klavir|husl/,'rapunzel'],
+  [/pec|kolac|var|kuch|torta|babk|stara mama/,'ciap'],[/sladk|maskrt|jedl|cokol|zmrzl|pizz/,'janicko'],[/siln|posilnov|vzpier|zapas|velky|velka|otec|tato|ocko/,'valibuk'],
+  [/kon|jazd|rytier|princ|mec/,'bajaja'],[/kresl|mal|sije|sit|vyrab|lego|stav/,'krajcirik'],[/zahrad|kvet|rastl|strom|les|prirod/,'jakubko'],
+  [/vtac|lieta|tanc|balet|gymnast/,'palculienka'],[/mys|zvierat|macka|macic|pes|psik|psa|kral(ik|ic)|krecok/,'mysiak'],[/princez|krasn|saty|trblie|mama|mamk|maminka/,'popoluska'],
+  [/vysok|dlh|basket/,'dlhan'],[/maly|mala|najmens|bracek|sestricka|bab(a|at)|mimin/,'hrasko'],[/mudr|skol|kniz|cita|ucit|vedec|pocit/,'snehulienka'],[/kamarat|hra|vylet|hlad|turist/,'marienka']];
+const OK_COL=[[/cerven/,'#e8434b'],[/modr/,'#4a78c2'],[/zelen/,'#4f9a45'],[/zlt/,'#f2c94c'],[/ruzov/,'#f28ab2'],[/fialov/,'#9b6fd1'],[/oranz/,'#f29f4b'],[/ciern/,'#3a3340'],[/biel/,'#eef0f4'],[/hned/,'#8a5a32'],[/siv/,'#8f97a3']];
+const okNorm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const okHash=s=>{let h=7;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h};
+const okClean=s=>String(s||'').replace(/[<>&"'`]/g,'').trim();
+function okShade(hex,f){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=v=>Math.round(clamp(f<0?v*(1+f):v+(255-v)*f,0,255));return '#'+[m(r),m(g),m(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function okGen(name,desc,photo,shirt){
+  const n=okNorm(desc+' '),hs=okHash(name+desc),bases=Object.keys(HEROES).filter(k=>!HEROES[k].photo);
+  let base=null;for(const [re,b] of OK_WORDS)if(re.test(n)){base=b;break}
+  if(!base)base=bases[hs%bases.length];
+  const B=HEROES[base],st=B.stats.slice();
+  if(/rychl|bez|sport|futbal|skac|bicyk/.test(n))st[0]++;
+  if(/siln|odvazn|statocn|velk|vysok/.test(n))st[1]++;
+  if(/mudr|mudra|sikov|kuzl|car|chytr|napad/.test(n))st[2]++;
+  if(/pomal|lenivo|spav/.test(n))st[0]--;
+  for(let i=0;i<3;i++)st[i]=clamp(st[i],1,5);
+  let col=null;for(const [re,c] of OK_COL)if(re.test(n)){col=c;break}
+  if(!col)col=shirt||['#e8434b','#4a78c2','#4f9a45','#f29f4b','#9b6fd1','#f28ab2'][hs%6];
+  let acc=['bow','cap','flower','none'][hs>>3&3];
+  if(/kral|princ|kralovn/.test(n))acc='crown';else if(/carod|kuzel|kuzl|magi/.test(n))acc='wizard';else if(/futbal|sport|hokej|basket|siltov/.test(n))acc='cap';else if(/kvet|zahrad/.test(n))acc='flower';
+  const top=st.indexOf(Math.max(...st)),epi=['Rýchlosť vetra','Sila dubu','Múdrosť sovy'][top];
+  return {name,desc:'Kúzlo: '+OK_SPELL[base]+'.',who:desc,base,w:B.w,speed:145+st[0]*24,hp:st[1]+2,acd:B.acd,stats:st,photo,col,col2:okShade(col,-.3),acc,epi}
+}
+function okList(){try{return JSON.parse(localStorage.getItem(OK_KEY)||'[]')||[]}catch(e){return[]}}
+function okSave(list){try{localStorage.setItem(OK_KEY,JSON.stringify(list));return true}catch(e){return false}}
+function okRegister(sh=true){
+  for(const k of Object.keys(HEROES))if(HEROES[k].photo)delete HEROES[k];
+  for(const o of okList()){HEROES[o.id]=o;if(!OKIMG[o.id]||OKIMG[o.id].src!==o.photo){const im=new Image();im.src=o.photo;OKIMG[o.id]=im}if(sh)SHORT[o.id]=o.name}
+}
+okRegister(false);
+function drawPhotoHero(c,id,x,y,s,t,face,moving){
+  const h=HEROES[id],im=OKIMG[id];
+  c.save();c.translate(x,y);c.scale(s*face,s);
+  c.translate(0,moving?-Math.abs(Math.sin(t*12))*3:Math.sin(t*3));
+  const lg=moving?Math.sin(t*12)*2.5:0;
+  ell(c,-5,15+lg*.4,4,2.6,'#5b3a2a');ell(c,5,15-lg*.4,4,2.6,'#5b3a2a');
+  c.fillStyle=h.col;c.beginPath();c.moveTo(-11,14);c.quadraticCurveTo(-12,0,0,0);c.quadraticCurveTo(12,0,11,14);c.closePath();c.fill();
+  c.fillStyle=h.col2;c.fillRect(-11,9,22,2.4);
+  circ(c,-11,7+lg*.3,3,'#ffe2cc');circ(c,11,7-lg*.3,3,'#ffe2cc');
+  circ(c,0,-9,14,h.col2);
+  c.save();c.beginPath();c.arc(0,-9,12.6,0,TAU);c.clip();
+  if(im&&im.complete&&im.naturalWidth){c.scale(face,1);c.drawImage(im,-12.6,-21.6,25.2,25.2)}else circ(c,0,-9,12.6,'#ffe2cc');
+  c.restore();
+  c.strokeStyle='#fff';c.lineWidth=1.2;c.beginPath();c.arc(0,-9,12.8,0,TAU);c.stroke();
+  if(h.acc==='crown'){c.fillStyle='#ffd84a';c.beginPath();c.moveTo(-8,-20);c.lineTo(-8,-27);c.lineTo(-4,-23);c.lineTo(0,-29);c.lineTo(4,-23);c.lineTo(8,-27);c.lineTo(8,-20);c.closePath();c.fill();circ(c,0,-24,1.4,'#e8434b')}
+  else if(h.acc==='wizard'){tri(c,-9,-19,9,-19,3,-36,h.col2);starPath(c,2,-27,2.6);c.fillStyle='#ffd84a';c.fill()}
+  else if(h.acc==='cap'){c.fillStyle=h.col;c.beginPath();c.arc(0,-19,8,Math.PI,0);c.closePath();c.fill();ell(c,8,-19.5,6,1.8,h.col2)}
+  else if(h.acc==='flower'){for(let k=0;k<5;k++){const a=k/5*TAU;circ(c,9+Math.cos(a)*2.6,-19+Math.sin(a)*2.6,2,'#fff')}circ(c,9,-19,1.6,'#ffcf3f')}
+  else if(h.acc==='bow'){tri(c,8,-20,3,-24,3,-16,'#e8434b');tri(c,8,-20,13,-24,13,-16,'#e8434b');circ(c,8,-20,1.8,'#c92f3a')}
+  c.restore();
+}
+/* --- obrazovka Okolie --- */
+let okImg=null,okZ=1,okX=0,okY=0,okNew=null;
+function okPreview(){
+  const cvp=$('ok-cv'),c=cvp.getContext('2d'),S0=cvp.width;c.clearRect(0,0,S0,S0);
+  c.fillStyle='#f6ece2';c.fillRect(0,0,S0,S0);
+  if(!okImg){c.fillStyle='#b49aa8';c.font='600 22px Fredoka,sans-serif';c.textAlign='center';c.fillText('Sem príde fotka',S0/2,S0/2+8);return}
+  const sc=Math.max(S0/okImg.width,S0/okImg.height)*okZ,w=okImg.width*sc,h=okImg.height*sc;
+  c.drawImage(okImg,(S0-w)/2+okX,(S0-h)/2+okY,w,h);
+  c.fillStyle='rgba(40,20,50,.55)';c.beginPath();c.rect(0,0,S0,S0);c.arc(S0/2,S0*.42,S0*.3,0,TAU,true);c.fill();
+  c.strokeStyle='#fff';c.lineWidth=4;c.setLineDash([10,8]);c.beginPath();c.arc(S0/2,S0*.42,S0*.3,0,TAU);c.stroke();c.setLineDash([]);
+}
+function okCrop(){
+  const cvp=$('ok-cv'),S0=cvp.width,sc=Math.max(S0/okImg.width,S0/okImg.height)*okZ,w=okImg.width*sc,h=okImg.height*sc,ox=(S0-w)/2+okX,oy=(S0-h)/2+okY;
+  const R=S0*.3,cx=S0/2,cy=S0*.42,k=128/(2*R);
+  const o2=document.createElement('canvas');o2.width=o2.height=128;const c2=o2.getContext('2d');c2.fillStyle='#ffe2cc';c2.fillRect(0,0,128,128);c2.drawImage(okImg,(ox-(cx-R))*k,(oy-(cy-R))*k,w*k,h*k);
+  let shirt=null;try{const t=document.createElement('canvas');t.width=t.height=16;const tc=t.getContext('2d');tc.drawImage(okImg,(ox)/S0*16,(oy)/S0*16,w/S0*16,h/S0*16);const px=tc.getImageData(4,13,8,3).data;let r=0,g=0,b=0;for(let i=0;i<px.length;i+=4){r+=px[i];g+=px[i+1];b+=px[i+2]}const n=px.length/4;r/=n;g/=n;b/=n;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn>25){const f=(v)=>Math.round(clamp(mn+(v-mn)*1.5,30,235));shirt='#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}}catch(e){}
+  return {photo:o2.toDataURL('image/jpeg',.82),shirt}
+}
+function okMsg(t){$('ok-m').textContent=t}
+function okCards(){
+  const L=okList();$('ok-n').textContent=L.length?'Tvoji hrdinovia z okolia ('+L.length+' z '+OK_MAX+'):':'Zatiaľ tu nie je žiadny hrdina. Vytvor prvého!';
+  $('ok-list').innerHTML=L.map(o=>`<div class="pick${okNew===o.id?' oknew':''}" data-h="${o.id}"><canvas width="240" height="200"></canvas><b>${o.name}</b><small><i>${o.epi}</i></small><small>Zbraň: ${WEAPONS[o.w].name}</small><small>${o.desc}</small><span class="bars"><span>Rýchlosť</span><i style="width:${o.stats[0]*20}%"></i><span>Srdiečka</span><i style="width:${o.stats[1]*20}%"></i><span>Kúzlo</span><i style="width:${o.stats[2]*20}%"></i></span><span class="row"><button class="buy okp">Hrať</button><button class="opt okd">Zmazať</button></span></div>`).join('');
+  for(const d of $('ok-list').querySelectorAll('.pick')){const id=d.dataset.h,c=d.querySelector('canvas').getContext('2d');c.scale(2,2);const draw=()=>{c.clearRect(0,0,120,100);drawHero(c,id,52,60,2.1,0,1,false);drawWeaponIcon(c,HEROES[id].w,100,74,1.2,.3)};draw();if(OKIMG[id]&&!OKIMG[id].complete)OKIMG[id].addEventListener('load',draw);
+    d.querySelector('.okp').onclick=()=>{audio();S.click();showHero=pickHero=id;pickMap='random';startEndless()};
+    d.querySelector('.okd').onclick=()=>{S.click();if(d.dataset.sure){okSave(okList().filter(o=>o.id!==id));okRegister();okMsg('Hrdina je zmazaný.');okCards()}else{d.dataset.sure=1;d.querySelector('.okd').textContent='Naozaj zmazať?'}}}
+  $('ok-make').disabled=L.length>=OK_MAX;
+}
+function okOpen(){okRegister();okNew=null;okMsg('');okCards();okPreview();show('s-okolie')}
+function okSetup(){
+  const fi=$('ok-file'),cvp=$('ok-cv');
+  fi.onchange=()=>{const f=fi.files&&fi.files[0];if(!f)return;if(!/^image\//.test(f.type)){okMsg('Toto nie je obrázok. Vyber fotku.');return}
+    const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{okImg=im;okZ=1;okX=0;okY=0;$('ok-z').value=1;okPreview();okMsg('Posuň fotku prstom alebo myšou tak, aby bola tvár v krúžku.')};im.onerror=()=>okMsg('Fotku sa nepodarilo otvoriť. Skús inú.');im.src=u};
+  $('ok-z').oninput=e=>{okZ=+e.target.value;okPreview()};
+  let drag=null;
+  cvp.onpointerdown=e=>{if(!okImg)return;drag={x:e.clientX,y:e.clientY,ox:okX,oy:okY,k:cvp.width/cvp.getBoundingClientRect().width};cvp.setPointerCapture(e.pointerId)};
+  cvp.onpointermove=e=>{if(!drag)return;okX=drag.ox+(e.clientX-drag.x)*drag.k;okY=drag.oy+(e.clientY-drag.y)*drag.k;okPreview()};
+  cvp.onpointerup=cvp.onpointercancel=()=>drag=null;
+  $('ok-make').onclick=()=>{
+    const name=okClean($('ok-name').value).slice(0,16),desc=okClean($('ok-desc').value).slice(0,160);
+    if(!okImg){okMsg('Najprv pridaj fotku.');return}if(!name){okMsg('Napíš meno hrdinu.');return}if(desc.length<3){okMsg('Napíš krátky popis, aký ten človek je.');return}
+    const L=okList();if(L.length>=OK_MAX){okMsg('Viac ako '+OK_MAX+' hrdinov sa nezmestí. Niektorého zmaž.');return}
+    const {photo,shirt}=okCrop(),h=okGen(name,desc,photo,shirt);h.id='ok'+Date.now().toString(36);
+    $('ok-make').disabled=true;okMsg('Čarujem hrdinu…');S.magic();
+    setTimeout(()=>{L.push(h);if(!okSave(L)){okMsg('Hrdina sa nezmestil do pamäte. Zmaž niektorého iného.');$('ok-make').disabled=false;return}
+      okRegister();okNew=h.id;S.win();okMsg(name+' je hotový hrdina! Klikni na Hrať.');okImg=null;fi.value='';$('ok-name').value='';$('ok-desc').value='';okPreview();okCards();
+      const el=$('ok-list').querySelector('.oknew');if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'})},900)};
+  $('b-okback').onclick=()=>{S.click();showTitle()};
+}
 
 /* ---------- MAPY ---------- */
 let OBS=[];
@@ -955,23 +1096,23 @@ function ability(p){
   p.acd=HEROES[p.id].acd*(G.arena?1.2:G.up.acd);quest('spell');
   const ar=G.arena,T=tgts(p),hit=hitT(p),k=SPX(p),K=k>1;
   if(K){ring(p.x,p.y,'#ffd84a',22,240);for(let i=0;i<8;i++)G.parts.push({x:p.x+rnd(-20,20),y:p.y-20,vx:rnd(-90,90),vy:-rnd(80,200),g:200,life:.9,max:.9,sh:0,rot:0,col:'#ffd84a',sz:rnd(4,7)})}
-  if(p.id==='ciap'){if(ar){p.hp=Math.min(p.max,p.hp+(K?2:1));G.picks.push({tp:'cakefx',x:p.x,y:p.y-30,t:0})}else{G.cake={x:clamp(p.x+p.face*26,B.x0,B.x1),y:p.y+4,t:4.5*k,max:4.5*k}}S.magic();poof(p.x,p.y,10)}
-  else if(p.id==='hrasko'){const n=K?24:16;for(let i=0;i<n;i++){const a=i/n*TAU;G.shots.push({x:p.x,y:p.y,vx:Math.cos(a)*360,vy:Math.sin(a)*360,r:6,dmg:2*dm(p)*k,kind:'pea',life:1,own:p.team,p})}S.peas()}
-  else if(p.id==='kocur'){let dx=p.lmx,dy=p.lmy;const l=Math.hypot(dx,dy)||1;p.jump=.38;p.jmax=.38;p.jx=dx/l*240/.38;p.jy=dy/l*240/.38;p.spk=k;S.jump()}
-  else if(p.id==='rapunzel'){S.sing();notes(p.x,p.y);for(const t of T){if(Math.hypot(t.x-p.x,t.y-p.y)>270*(K?1.35:1))continue;if(ar){if(t.shield<=0&&t.jump<=0)t.trap=1.2*(K?1.6:1)}else if(t.boss)t.pat+=1.5*k;else t.trap=3.2*k}}
-  else if(p.id==='robin'){const a=Math.atan2(p.ay,p.ax),n=K?11:7;for(let i=0;i<n;i++){const aa=a+(i-(n-1)/2)*.15;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*640,vy:Math.sin(aa)*640,r:6,dmg:2*dm(p)*k,kind:'arrow',life:.9,own:p.team,p,pierce:2,hits:new Map()})}S.whip();S.magic()}
-  else if(p.id==='snehulienka'){p.shield=(ar?2.5:3.5)*k;S.shield();ring(p.x,p.y,'#e9e4ff')}
-  else if(p.id==='janicko'){p.hp=Math.min(p.max,p.hp+(K?4:2));p.boost=3.5*k;S.heart();poof(p.x,p.y,12);G.picks.push({tp:'cakefx',x:p.x,y:p.y-30,t:0,gb:1})}
-  else if(p.id==='popoluska'){const a=Math.atan2(p.ay,p.ax);for(const o of K?[-.35,0,.35]:[0])G.shots.push({x:p.x+Math.cos(a+o)*20,y:p.y-4+Math.sin(a+o)*20,vx:Math.cos(a+o)*380,vy:Math.sin(a+o)*380,r:22,dmg:3*dm(p)*k,kind:'pumpkin',life:1.3,own:p.team,p,pierce:99,hits:new Map()});S.magic();S.boing()}
-  else if(p.id==='palculienka'){p.swallow=5*k;p.swK=k;p.swHits=new Map();S.tweet()}
-  else if(p.id==='bajaja'){const l=Math.hypot(p.lmx,p.lmy)||1;p.charge=.42*(K?1.3:1);p.jx=p.lmx/l*720;p.jy=p.lmy/l*720;p.chHit=new Set();p.chK=k;p.inv=Math.max(p.inv,p.charge+.2);S.gallop()}
-  else if(p.id==='marienka'){const n=K?16:10;for(let i=0;i<n;i++){const aa=i/n*TAU;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*400,vy:Math.sin(aa)*400,r:9,dmg:1.5*dm(p)*k,kind:'hat',look:'pebble',life:3,own:p.team,p,go:0,dist:210*(K?1.3:1),back:false,hits:new Map()})}S.magic()}
-  else if(p.id==='dlhan'){for(let i=0;i<8;i++)armHit(p,i/8*TAU,330*(K?1.3:1),2.5*dm(p)*k,320,T,hit);if(!ar)for(const q of G.picks)if((q.tp==='star'||q.tp==='heart')&&Math.hypot(q.x-p.x,q.y-p.y)<520*(K?1.4:1)){if(q.tp==='star')q.mag=1;else{q.x+=(p.x-q.x)*.85;q.y+=(p.y-q.y)*.85}}S.swing();S.boing()}
-  else if(p.id==='jakubko'){const l=Math.hypot(p.ax,p.ay)||1,sx=clamp(p.x+p.ax/l*110,B.x0,B.x1),sy=clamp(p.y+p.ay/l*110,B.y0,B.y1),R=220*(K?1.35:1);G.picks.push({tp:'stalk',x:sx,y:sy,t:0,R});
+  if(bid(p.id)==='ciap'){if(ar){p.hp=Math.min(p.max,p.hp+(K?2:1));G.picks.push({tp:'cakefx',x:p.x,y:p.y-30,t:0})}else{G.cake={x:clamp(p.x+p.face*26,B.x0,B.x1),y:p.y+4,t:4.5*k,max:4.5*k}}S.magic();poof(p.x,p.y,10)}
+  else if(bid(p.id)==='hrasko'){const n=K?24:16;for(let i=0;i<n;i++){const a=i/n*TAU;G.shots.push({x:p.x,y:p.y,vx:Math.cos(a)*360,vy:Math.sin(a)*360,r:6,dmg:2*dm(p)*k,kind:'pea',life:1,own:p.team,p})}S.peas()}
+  else if(bid(p.id)==='kocur'){let dx=p.lmx,dy=p.lmy;const l=Math.hypot(dx,dy)||1;p.jump=.38;p.jmax=.38;p.jx=dx/l*240/.38;p.jy=dy/l*240/.38;p.spk=k;S.jump()}
+  else if(bid(p.id)==='rapunzel'){S.sing();notes(p.x,p.y);for(const t of T){if(Math.hypot(t.x-p.x,t.y-p.y)>270*(K?1.35:1))continue;if(ar){if(t.shield<=0&&t.jump<=0)t.trap=1.2*(K?1.6:1)}else if(t.boss)t.pat+=1.5*k;else t.trap=3.2*k}}
+  else if(bid(p.id)==='robin'){const a=Math.atan2(p.ay,p.ax),n=K?11:7;for(let i=0;i<n;i++){const aa=a+(i-(n-1)/2)*.15;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*640,vy:Math.sin(aa)*640,r:6,dmg:2*dm(p)*k,kind:'arrow',life:.9,own:p.team,p,pierce:2,hits:new Map()})}S.whip();S.magic()}
+  else if(bid(p.id)==='snehulienka'){p.shield=(ar?2.5:3.5)*k;S.shield();ring(p.x,p.y,'#e9e4ff')}
+  else if(bid(p.id)==='janicko'){p.hp=Math.min(p.max,p.hp+(K?4:2));p.boost=3.5*k;S.heart();poof(p.x,p.y,12);G.picks.push({tp:'cakefx',x:p.x,y:p.y-30,t:0,gb:1})}
+  else if(bid(p.id)==='popoluska'){const a=Math.atan2(p.ay,p.ax);for(const o of K?[-.35,0,.35]:[0])G.shots.push({x:p.x+Math.cos(a+o)*20,y:p.y-4+Math.sin(a+o)*20,vx:Math.cos(a+o)*380,vy:Math.sin(a+o)*380,r:22,dmg:3*dm(p)*k,kind:'pumpkin',life:1.3,own:p.team,p,pierce:99,hits:new Map()});S.magic();S.boing()}
+  else if(bid(p.id)==='palculienka'){p.swallow=5*k;p.swK=k;p.swHits=new Map();S.tweet()}
+  else if(bid(p.id)==='bajaja'){const l=Math.hypot(p.lmx,p.lmy)||1;p.charge=.42*(K?1.3:1);p.jx=p.lmx/l*720;p.jy=p.lmy/l*720;p.chHit=new Set();p.chK=k;p.inv=Math.max(p.inv,p.charge+.2);S.gallop()}
+  else if(bid(p.id)==='marienka'){const n=K?16:10;for(let i=0;i<n;i++){const aa=i/n*TAU;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*400,vy:Math.sin(aa)*400,r:9,dmg:1.5*dm(p)*k,kind:'hat',look:'pebble',life:3,own:p.team,p,go:0,dist:210*(K?1.3:1),back:false,hits:new Map()})}S.magic()}
+  else if(bid(p.id)==='dlhan'){for(let i=0;i<8;i++)armHit(p,i/8*TAU,330*(K?1.3:1),2.5*dm(p)*k,320,T,hit);if(!ar)for(const q of G.picks)if((q.tp==='star'||q.tp==='heart')&&Math.hypot(q.x-p.x,q.y-p.y)<520*(K?1.4:1)){if(q.tp==='star')q.mag=1;else{q.x+=(p.x-q.x)*.85;q.y+=(p.y-q.y)*.85}}S.swing();S.boing()}
+  else if(bid(p.id)==='jakubko'){const l=Math.hypot(p.ax,p.ay)||1,sx=clamp(p.x+p.ax/l*110,B.x0,B.x1),sy=clamp(p.y+p.ay/l*110,B.y0,B.y1),R=220*(K?1.35:1);G.picks.push({tp:'stalk',x:sx,y:sy,t:0,R});
     for(const t of T){const dx=t.x-sx,dy=t.y-sy,d=Math.hypot(dx,dy)||1;if(d>R)continue;if(ar){if(t.shield<=0&&t.jump<=0)t.trap=1.1*(K?1.6:1);hit(t,1,0,0,0)}else{hit(t,2*dm(p)*k,0,0,0);if(t.boss)t.pat+=1.2*k;else t.trap=Math.max(t.trap,2.5*k)}}S.magic();S.land()}
-  else if(p.id==='krajcirik'){const n=K?12:7,ls=T.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).filter(t=>Math.hypot(t.x-p.x,t.y-p.y)<620).slice(0,n);G.zaps=G.zaps||[];
+  else if(bid(p.id)==='krajcirik'){const n=K?12:7,ls=T.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).filter(t=>Math.hypot(t.x-p.x,t.y-p.y)<620).slice(0,n);G.zaps=G.zaps||[];
     for(const t of ls){G.zaps.push({x1:p.x,y1:p.y-10,x2:t.x,y2:t.y-8,t:.3});const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy)||1;hit(t,3*dm(p)*k,dx/d,dy/d,200)}ftxt(p.x,p.y-50,'Sedem jednou ranou!');S.zap();S.whip()}
-  else if(p.id==='mysiak'){const a=Math.atan2(p.ay,p.ax),n=K?8:4;for(let i=0;i<n;i++){const aa=a+(i-(n-1)/2)*.35;G.shots.push({x:p.x,y:p.y,vx:Math.cos(aa)*300,vy:Math.sin(aa)*300,r:9,dmg:2*dm(p)*k,kind:'mmouse',life:3,own:p.team,p})}S.giggle()}
+  else if(bid(p.id)==='mysiak'){const a=Math.atan2(p.ay,p.ax),n=K?8:4;for(let i=0;i<n;i++){const aa=a+(i-(n-1)/2)*.35;G.shots.push({x:p.x,y:p.y,vx:Math.cos(aa)*300,vy:Math.sin(aa)*300,r:9,dmg:2*dm(p)*k,kind:'mmouse',life:3,own:p.team,p})}S.giggle()}
   else{S.land();S.boing();G.shake=.3;ring(p.x,p.y,'#fff7d6',24,260);const R=135*(K?1.4:1);for(const t of T){const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy)||1;if(d<R+t.r)hit(t,3*dm(p)*k,dx/d,dy/d,440)}}
 }
 function land(p){
@@ -1383,7 +1524,7 @@ function botThink(p){
   const l=Math.hypot(gx,gy)||1;p.mx=gx/l+rnd(-.2,.2);p.my=gy/l+rnd(-.2,.2);
   if(Math.hypot(p.x-p.lx,p.y-p.ly)<6&&(Math.abs(p.mx)+Math.abs(p.my))>.5){const tx=p.mx;p.mx=-p.my*p.strafe;p.my=tx*p.strafe}
   p.lx=p.x;p.ly=p.y;
-  if(p.acd<=0&&t){const d=Math.hypot(t.x-p.x,t.y-p.y),id=p.id;
+  if(p.acd<=0&&t){const d=Math.hypot(t.x-p.x,t.y-p.y),id=bid(p.id);
     if((id==='ciap'||id==='janicko')&&p.hp<p.max-1)ability(p);
     else if(id==='snehulienka'&&d<220&&p.hp<p.max)ability(p);
     else if(id==='kocur'&&d>140&&d<280){p.lmx=(t.x-p.x)/d;p.lmy=(t.y-p.y)/d;ability(p)}
@@ -1842,8 +1983,8 @@ let introCue=0;
 function introSounds(){const cues=[3.4,7.6,11.8];if(introCue<cues.length&&intro.t>=cues[introCue]){[S.pop,S.wave,S.win][introCue]();introCue++}}
 
 /* ---------- OBRAZOVKY ---------- */
-const SHORT={robin:'Robin',ciap:'Čiapočka',hrasko:'Hraško',kocur:'Kocúr',rapunzel:'Rapunzel',snehulienka:'Snehulienka',janicko:'Janíčko',valibuk:'Valibuk',marienka:'Marienka',dlhan:'Dlháň',jakubko:'Jakubko',krajcirik:'Krajčírik',popoluska:'Popoluška',palculienka:'Palculienka',bajaja:'Bajaja',mysiak:'Chrumko'};
-const scrs=['s-title','s-levels','s-hero','s-show','s-duel','s-hide','s-quiz','s-shop','s-cards','s-pause','s-end'];
+const SHORT={robin:'Robin',ciap:'Čiapočka',hrasko:'Hraško',kocur:'Kocúr',rapunzel:'Rapunzel',snehulienka:'Snehulienka',janicko:'Janíčko',valibuk:'Valibuk',marienka:'Marienka',dlhan:'Dlháň',jakubko:'Jakubko',krajcirik:'Krajčírik',popoluska:'Popoluška',palculienka:'Palculienka',bajaja:'Bajaja',mysiak:'Chrumko'};okRegister();
+const scrs=['s-title','s-levels','s-hero','s-show','s-duel','s-hide','s-quiz','s-okolie','s-shop','s-cards','s-pause','s-end'];
 function show(id){document.body.classList.toggle('playing',!id&&!!G);requestAnimationFrame(fit);for(const s of scrs)$(s).hidden=s!==id;if(id){const f=$(id).querySelector('button:not(:disabled)');if(f&&!touchMode)f.focus({preventScroll:true})}}
 function pickCards(){$('heroes').innerHTML=Object.entries(HEROES).map(([k,h])=>`<button class="pick" data-h="${k}" aria-pressed="${k===pickHero}"><canvas width="240" height="200"></canvas><b>${h.name}</b><small>Zbraň: ${WEAPONS[h.w].name} (úroveň ${wlv[h.w]})</small><small>${h.desc}</small>${k==='robin'?'<small>Pomocníčka: Krásna Mariana</small>':''}<span class="bars"><span>Rýchlosť</span><i style="width:${h.stats[0]*20}%"></i><span>Srdiečka</span><i style="width:${h.stats[1]*20}%"></i><span>Kúzlo</span><i style="width:${h.stats[2]*20}%"></i></span></button>`).join('');
   for(const b of $('heroes').querySelectorAll('.pick')){const c=b.querySelector('canvas').getContext('2d');c.scale(2,2);drawHero(c,b.dataset.h,52,58,2.1,0,1,false);drawWeaponIcon(c,HEROES[b.dataset.h].w,100,74,1.2,.3);b.onclick=()=>{pickHero=b.dataset.h;S.click();for(const o of $('heroes').children)o.setAttribute('aria-pressed',o===b)}}}
@@ -1871,11 +2012,11 @@ function drawChestIcon(c,x,y,s,t){c.save();c.translate(x,y);c.scale(s,s);ell(c,0
 let chestMsg='';
 function shop(){
   $('shop-st').textContent=total;
-  {const left=Object.keys(HEROES).filter(k=>!chestH.includes(k));
+  {const left=Object.keys(HEROES).filter(k=>!chestH.includes(k)&&!HEROES[k].photo);
   $('chestbox').innerHTML=`<div class="pick chestc"><canvas width="240" height="150" style="width:120px;height:75px"></canvas><b>Čarovná truhla</b><small>Otvor truhlu a z nej vypadne kúzlo pre jedného náhodného hrdinu. Jeho kúzlo bude o 150 % silnejšie, teda 2,5-krát.</small>${chestMsg?`<small style="color:#b8860b"><b>${chestMsg}</b></small>`:''}${chestH.length?`<small>Posilnení hrdinovia: ${chestH.map(k=>SHORT[k]).join(', ')}</small>`:''}${left.length?`<button class="buy" id="b-chest" ${total<CHEST_COST?'disabled':''}>Otvoriť za ${CHEST_COST} ★</button>`:'<small><b>Všetci hrdinovia majú silnejšie kúzlo ✓</b></small>'}</div>`}
   {const c=$('chestbox').querySelector('canvas').getContext('2d');c.scale(2,2);drawChestIcon(c,60,42,1.6,menuT)}
-  if($('b-chest'))$('b-chest').onclick=()=>{const left=Object.keys(HEROES).filter(k=>!chestH.includes(k));if(!left.length||total<CHEST_COST)return;total-=CHEST_COST;const h=left[Math.random()*left.length|0];chestH.push(h);chestMsg='Z truhly padlo kúzlo pre: '+HEROES[h].name+'!';save();saveChest();S.win();shop()};
-  $('shop').innerHTML=Object.entries(HEROES).map(([k,h])=>{const w=h.w,lv=wlv[w],wd=WEAPONS[w],pk=wd.perk[lv+1];
+  if($('b-chest'))$('b-chest').onclick=()=>{const left=Object.keys(HEROES).filter(k=>!chestH.includes(k)&&!HEROES[k].photo);if(!left.length||total<CHEST_COST)return;total-=CHEST_COST;const h=left[Math.random()*left.length|0];chestH.push(h);chestMsg='Z truhly padlo kúzlo pre: '+HEROES[h].name+'!';save();saveChest();S.win();shop()};
+  $('shop').innerHTML=Object.entries(HEROES).filter(([k,h])=>!h.photo).map(([k,h])=>{const w=h.w,lv=wlv[w],wd=WEAPONS[w],pk=wd.perk[lv+1];
     return `<div class="pick" data-w="${w}"><canvas width="240" height="200"></canvas><b>${wd.name}</b><small>${h.name}</small>${chestH.includes(k)?'<small style="color:#b8860b"><b>✦ Kúzlo 2,5× silnejšie</b></small>':''}<span class="lv" aria-label="úroveň ${lv} z 5">${'●'.repeat(lv)}${'○'.repeat(5-lv)}</span><small>${lv>=5?'Najvyššia úroveň!':'Ďalšia úroveň: silnejšia a rýchlejšia'+(pk?', '+pk:'')}</small>${lv>=5?'':`<button class="buy" data-w="${w}" ${total<cost(lv)?'disabled':''}>Vylepšiť za ${cost(lv)} ★</button>`}<div class="gemh">Kúzelné kamene:</div><div class="gems">${Object.entries(GEMS).map(([g,d])=>{const own=gems[w]&&gems[w].have&&gems[w].have.includes(g),on=gemOf(w)===g;return `<button class="gem" data-w="${w}" data-g="${g}" aria-pressed="${on}" ${!own&&total<d.cost?'disabled':''}><i style="background:${d.col}"></i>${d.name}${own?(on?' ✓':''):' '+d.cost+' ★'}</button>`}).join('')}</div></div>`}).join('');
   for(const d of $('shop').querySelectorAll('.pick')){const c=d.querySelector('canvas').getContext('2d');c.scale(2,2);drawWeaponIcon(c,d.dataset.w,60,50,2.6,.3)}
   for(const b of $('shop').querySelectorAll('.gem'))b.onclick=()=>{const w=b.dataset.w,g=b.dataset.g,G2=gems[w]=gems[w]||{have:[],on:null};if(!G2.have.includes(g)){if(total<GEMS[g].cost)return;total-=GEMS[g].cost;G2.have.push(g);save();S.card()}else S.click();G2.on=G2.on===g&&G2.have.length&&b.getAttribute('aria-pressed')==='true'?null:g;saveGems();shop()};
@@ -1914,6 +2055,7 @@ $('b-duel').onclick=()=>{audio();S.click();$('s-duel').querySelectorAll('.pl').f
 $('b-hide').onclick=()=>{audio();S.click();$('s-hide').querySelectorAll('.pl').forEach(pl=>{const i=+pl.dataset.p;miniHeroes(pl.querySelector('.hs'),()=>hidePick[i],v=>hidePick[i]=v)});mapRow($('hide-map'));show('s-hide')};
 $('b-hback').onclick=()=>{S.click();showTitle()};
 $('b-hgo').onclick=()=>{audio();S.click();newHide()};
+$('b-okolie').onclick=()=>{audio();S.click();okOpen()};okSetup();
 $('b-quiz').onclick=()=>{audio();S.click();$('b-qgo').textContent='Začať kvíz';quizOpen()};
 $('b-qgo').onclick=()=>{S.click();quizStart()};
 $('b-qback').onclick=()=>{S.click();showTitle()};
