@@ -100,6 +100,9 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(74,34,56,.22)
 .lvl:disabled{opacity:.45;cursor:default}
 .lvl.done b::after{content:' ✓';color:#3c9a5f}
 #skip{position:absolute;right:28px;bottom:28px;z-index:3}
+#note{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;pointer-events:none;max-width:92%;background:#fff6b0;color:#4a2238;border:3px solid #e6a817;border-radius:16px;padding:8px 18px;font-weight:600;font-size:18px;text-align:center}
+#note[hidden]{display:none}
+#album .pick canvas{width:80px;height:80px}.bdg:not(.on){opacity:.85}.bdg .ok{color:#3c9a5f;font-weight:600}.pbar{width:100%;max-width:110px;height:8px;border-radius:9px;background:rgba(74,34,56,.15);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc)}
 #tutskip{position:absolute;left:50%;transform:translateX(-50%);bottom:26px;z-index:3;background:var(--card)}
 #b-story.first{animation:first 1.2s ease-in-out infinite}@keyframes first{50%{box-shadow:0 5px 0 #a8262f,0 0 0 9px var(--sun)}}
 #skip[hidden],#tutskip[hidden],#bf[hidden],#rot[hidden]{display:none}
@@ -135,6 +138,7 @@ body.touch.playing header{display:none}
       <button class="big alt" id="b-hide">Schovávačka</button>
       <button class="big alt" id="b-shop">Dielňa</button>
       <button class="big alt" id="b-ward">Šatník</button>
+      <button class="big alt" id="b-album">Odznaky</button>
       <button class="big alt" id="b-okolie">Okolie</button>
       <button class="big alt" id="b-quiz">Kvíz</button>
       <p class="help" id="dly"></p>
@@ -221,6 +225,12 @@ body.touch.playing header{display:none}
       <p class="help">Klobúčiky a farby sú len na ozdobu, silu hrdinu nemenia.</p>
       <button class="big alt" id="b-wback">Späť</button>
     </section>
+    <section class="scr" id="s-album" hidden>
+      <h2>Album odznakov</h2>
+      <p>Máš <b id="al-n"></b> odznakov. Za každý nový odznak dostaneš 20 hviezdičiek.</p>
+      <div class="grid" id="album"></div>
+      <button class="big alt" id="b-alback">Späť</button>
+    </section>
     <section class="scr" id="s-hide" hidden>
       <h2>Schovávačka</h2>
       <p>Dvaja hráči na jednom počítači. Obrazovka sa rozdelí na dve polovice, každý hráč má svoju. Jeden hľadá, druhý sa schováva v kríkoch a za prekážkami. Po každom kole si úlohy vymeníte, hrajú sa 4 kolá.</p>
@@ -293,6 +303,7 @@ body.touch.playing header{display:none}
     </section>
   </div>
   <button class="big alt" id="skip" hidden>Preskočiť</button>
+  <div id="note" role="status" hidden></div>
   <button class="opt" id="tutskip" hidden>Preskočiť návod</button>
 </main>
 <script>
@@ -461,7 +472,7 @@ function wStats(id,lv){if(WEAPONS[id]&&WEAPONS[id].ok)return okStats(WEAPONS[id]
   default:return{cd:.75*f,dmg:3+.7*L,range:90+8*L,span:lv>=5?Math.PI:lv>=3?1.7:1.3,reach:98+8*L}}}
 let wlv={},prog=1,total=0;for(const k in WEAPONS)wlv[k]=1;
 try{Object.assign(wlv,JSON.parse(localStorage.getItem('rozpravkova-arena-zbrane')||'{}'));total=+localStorage.getItem('rozpravkova-arena-hviezdy')||0;prog=+localStorage.getItem('rozpravkova-arena-levely')||1}catch(e){}
-const save=()=>{try{localStorage.setItem('rozpravkova-arena-zbrane',JSON.stringify(wlv));localStorage.setItem('rozpravkova-arena-hviezdy',total);localStorage.setItem('rozpravkova-arena-levely',prog)}catch(e){}};
+const save=()=>{try{localStorage.setItem('rozpravkova-arena-zbrane',JSON.stringify(wlv));localStorage.setItem('rozpravkova-arena-hviezdy',total);localStorage.setItem('rozpravkova-arena-levely',prog)}catch(e){}checkBadges()};
 const cost=lv=>lv*15;
 /* Príbeh mal pôvodne 16 levelov: kto došiel na koniec, má otvorený aj podmorský svet. */
 try{if(!localStorage.getItem('rozpravkova-arena-more')){localStorage.setItem('rozpravkova-arena-more','1');if(prog===16){prog=17;save()}}}catch(e){}
@@ -1476,9 +1487,9 @@ function hurtEnemy(e,dmg,nx,ny,kb,p){
 }
 function kill(e){
   e.dead=true;S.pop();
-  if(e.boss&&G.endless){poof(e.x,e.y,70,true);S.win();G.boss=null;quest('boss');musFast=false;for(let i=0;i<12;i++)G.picks.push({tp:'star',x:e.x+rnd(-60,60),y:e.y+rnd(-40,40),t:0});banner(BOSS[e.boss].win[0],BOSS[e.boss].win[1],2.4);return}
+  if(e.boss&&G.endless){poof(e.x,e.y,70,true);S.win();G.boss=null;quest('boss',e.boss);musFast=false;for(let i=0;i<12;i++)G.picks.push({tp:'star',x:e.x+rnd(-60,60),y:e.y+rnd(-40,40),t:0});banner(BOSS[e.boss].win[0],BOSS[e.boss].win[1],2.4);return}
   if(e.boss){
-    poof(e.x,e.y,70,true);bk(e.boss)==='vlk'?S.sneeze():S.win();G.boss=null;quest('boss');
+    poof(e.x,e.y,70,true);bk(e.boss)==='vlk'?S.sneeze():S.win();G.boss=null;quest('boss',e.boss);
     for(let i=0;i<20;i++)G.picks.push({tp:'star',x:e.x+rnd(-60,60),y:e.y+rnd(-40,40),t:0});
     G.flee={b:e.boss,x:e.x,y:e.y,face:e.x<MW/2?-1:1};G.winT=3.2;
     for(const o of G.enemies)if(!o.dead){o.dead=true;poof(o.x,o.y,8)}
@@ -1496,7 +1507,7 @@ function kill(e){
 const nearestHero=o=>nearest(o,G.heroes.filter(h=>h.alive))||G.hero;
 function hurtHero(sx,sy,h=G.hero){
   if(!h.alive||h.inv>0||h.jump>0||h.shield>0||G.winT>0)return;
-  h.hp--;h.inv=D().inv;const dx=h.x-sx,dy=h.y-sy,d=Math.hypot(dx,dy)||1;h.kx=dx/d*380;h.ky=dy/d*380;G.shake=.25;S.boing();
+  G.hurt=1;h.hp--;h.inv=D().inv;const dx=h.x-sx,dy=h.y-sy,d=Math.hypot(dx,dy)||1;h.kx=dx/d*380;h.ky=dy/d*380;G.shake=.25;S.boing();
   if(h.hp<=0){
     if(mode==='easy'&&!G.endless){h.hp=h.max;h.inv=2.5;S.refill();banner('Srdiečka sú späť!','V Pohodičke sa nedá prehrať',2);poof(h.x,h.y,20)}
     else if(G.coop){h.alive=false;h.down=6;poof(h.x,h.y,30,true);if(!G.heroes.some(o=>o.alive))storyEnd(false);else banner('Hráč '+(h.ci+1)+' sa vráti o 6 sekúnd','Kamarát, vydrž!',2)}
@@ -1717,11 +1728,12 @@ function makeQuests(){
 }
 function quest(id,arg){
   if(G&&G.tut&&id==='spell')G.tut.spell=1;
+  if(id==='kill'||id==='stars'||id==='spell')stat(id);else if(id==='boss'&&arg)albAdd('bosses',arg);
   if(!G||G.arena||!G.quests)return;
   if(G.daily&&G.daily.day!==today()){makeQuests()}
   for(const q of G.quests){if(q.done||q.id!==id||(q.tp&&q.tp!==arg))continue;q.c++;
     if(q.c>=q.n){q.done=true;total+=q.rw;save();S.sing();banner('Denná úloha splnená! +'+q.rw+' ★',q.t,2.4);const h=G.hero;for(let i=0;i<10;i++)G.parts.push({x:h.x+rnd(-20,20),y:h.y-20,vx:rnd(-120,120),vy:-rnd(120,260),g:300,life:1,max:1,sh:0,rot:0,col:'#ffd84a',sz:rnd(5,8)});
-      if(G.quests.every(o=>o.done))setTimeout(()=>{if(G&&!G.arena)banner('Všetky denné úlohy hotové!','Zajtra ťa čakajú nové',2.6)},2600)}
+      if(G.quests.every(o=>o.done))stat('denne');if(G.quests.every(o=>o.done))setTimeout(()=>{if(G&&!G.arena)banner('Všetky denné úlohy hotové!','Zajtra ťa čakajú nové',2.6)},2600)}
     saveDaily()}
   if(mega&&!mega.done&&mega.id===id){mega.c++;if(mega.c>=mega.n){mega.done=true;total+=100;save();S.win();banner('MEGA ÚLOHA SPLNENÁ! +100 ★',mega.t,3.2);const h=G.hero;for(let i=0;i<30;i++)G.parts.push({x:h.x+rnd(-30,30),y:h.y-20,vx:rnd(-200,200),vy:-rnd(150,350),g:300,life:1.4,max:1.4,sh:0,rot:0,col:'#ffd84a',sz:rnd(6,10)})}saveMega()}
 }
@@ -1730,6 +1742,7 @@ function storyEnd(win){
     S.lose();$('e-t').textContent=nr?'Nový rekord!':'Skvelý výkon!';$('e-s').textContent='Zvládnuté vlny: '+w+'. Rekord: '+record+'. Hviezdičky do Dielne: '+(G.stars+w*3)+'.';$('b-again').textContent='Hrať znova';againFn=startEndless;setTimeout(()=>show('s-end'),600);return}
   G.state='over';musFast=false;const L=G.lv,li=G.li;let bonus=0;
   if(win){bonus=20+li*5;if(prog<li+2)prog=Math.min(LEVELS.length+1,li+2)}
+  if(win){for(const h of G.heroes)albAdd('heroes',h.id);if(!G.hurt)stat('cisto');if(mode==='hard')stat('tazka');if(G.coop)stat('dvojka')}
   total+=G.stars+bonus;save();
   if(win){S.win();$('e-t').textContent=li===LEVELS.length-1?'Podmorské kráľovstvo je zachránené!':li===15?'Rozprávková krajina je zachránená!':'Level '+(li+1)+' zvládnutý!';
     $('e-s').textContent='Zozbierané hviezdičky: '+G.stars+' a odmena '+bonus+'. Denné úlohy: '+G.quests.filter(q=>q.done).length+' z '+G.quests.length+'. '+(li===15?'Objavil sa nový svet: Podmorské kráľovstvo!':'Hviezdičky môžeš minúť v Dielni a v Šatníku.');
@@ -1750,7 +1763,7 @@ function tutNext(){const T=G.tut,h=G.hero;T.s++;T.t=0;S.card();
   if(T.s===1)tutFoe('wolf',h.x+(h.x>MW/2?-260:260),h.y,2);
   else if(T.s===2){for(const o of G.heroes)o.acd=0;T.spell=0;for(let i=0;i<4;i++)tutFoe('mouse',h.x+Math.cos(i*TAU/4+.7)*95,h.y+Math.sin(i*TAU/4+.7)*80,3)}
   else if(T.s===3){for(let i=0;i<5;i++){const a=i/5*TAU,p=freePt(clamp(h.x+Math.cos(a)*150,B.x0+20,B.x1-20),clamp(h.y+Math.sin(a)*110,B.y0+20,B.y1-20));G.picks.push({tp:'star',x:p.x,y:p.y,t:0})}}
-  else if(T.s===4){tutMark();S.win();for(const p of G.picks)if(p.tp==='star')p.mag=1}}
+  else if(T.s===4){tutMark();stat('navod');S.win();for(const p of G.picks)if(p.tp==='star')p.mag=1}}
 function tutSkip(){if(!G||!G.tut)return;tutMark();G.tut=null;for(const e of G.enemies){e.dead=true;poof(e.x,e.y,8)}G.enemies=[];nextWave()}
 function tutUpdate(dt){const T=G.tut;T.t+=dt;
   if(T.s===0){if(G.heroes.some(h=>Math.hypot(h.x-T.x,h.y-T.y)<44))tutNext()}
@@ -1812,7 +1825,7 @@ function newTeamMode(kind){
   banner(kind==='stars'?'Zber hviezd':'Čarovný kruh',kind==='stars'?'Prvý tím s 12 hviezdami vyhráva':'Drž sa v kruhu, kým tvoj tím nenazbiera 100',2.4);show(null);S.wave();musFast=true;againFn=()=>newTeamMode(kind);
 }
 function teamWin(w){if(G.ended)return;G.ended=1;G.freeze=2.6;banner(G.versus?(w>=0?'Vyhráva tím Hráča '+(w+1)+'!':'Remíza!'):w===0?'Vyhrali ste!':w===1?'Tentoraz vyhrali súperi':'Remíza!',G.kind==='stars'?'Hviezdy '+G.score[0]+' : '+G.score[1]:'Kruh '+(G.score[0]|0)+' : '+(G.score[1]|0),2.6);w===0?S.win():S.lose();G.after=()=>modeEnd(w)}
-function modeEnd(w){G.state='over';musFast=false;const rw=G.versus?15:w===0?25:w===-1?12:8;total+=rw;save();
+function modeEnd(w){G.state='over';musFast=false;const rw=G.versus?15:w===0?25:w===-1?12:8;if(w===0){stat('tim');albAdd('heroes',G.me.id)}total+=rw;save();
   $('e-t').textContent=G.versus?(w>=0?'Vyhráva tím Hráča '+(w+1)+'!':'Remíza!'):w===0?'Váš tím vyhral!':w===-1?'Remíza!':'Skúste to znova!';$('e-s').textContent='Odmena: '+rw+' hviezdičiek do Dielne.';$('b-again').textContent='Hrať znova';show('s-end')}
 function fHit(t,sx,sy){
   if(!t.alive||t.inv>0||t.jump>0||t.shield>0||G.freeze>0)return false;
@@ -1836,8 +1849,8 @@ function eliminate(t){
 }
 function arenaEnd(r,vw){
   G.state='over';musFast=false;$('b-again').textContent=G.kind==='duel'?'Odveta':'Hrať znova';
-  if(G.kind==='duel'){$('e-t').textContent='Vyhráva Hráč '+(r+1)+'!';$('e-s').textContent='Súboj skončil '+G.score[0]+' : '+G.score[1]+'. Dáte si odvetu?'}
-  else{const rw=[0,30,20,12,8,6,5][r]||5;total+=rw;save();if(r===1)S.win();else S.lose();
+  if(G.kind==='duel'){stat('suboj');$('e-t').textContent='Vyhráva Hráč '+(r+1)+'!';$('e-s').textContent='Súboj skončil '+G.score[0]+' : '+G.score[1]+'. Dáte si odvetu?'}
+  else{const rw=[0,30,20,12,8,6,5][r]||5;if(r===1&&!G.versus){stat('posledny');albAdd('heroes',G.me.id)}total+=rw;save();if(r===1)S.win();else S.lose();
     $('e-t').textContent=vw!=null?'Vyhráva Hráč '+(vw+1)+'!':r===1?'1. miesto! Posledný hrdina!':r+'. miesto';$('e-s').textContent='Odmena: '+rw+' hviezdičiek do Dielne.'+(r===1?'':' Skús to znova, nabudúce to vyjde!')}
   show('s-end');
 }
@@ -1956,7 +1969,7 @@ function morphKinds(){const m=MAPS[G.map];return[...new Set([...m.obs.map(o=>o[3
 function hideMorph(v){if(!G||G.kind!=='hide'||G.state!=='play')return;const p=G.ps[v];if(p.role!=='hide')return;const ks=morphKinds(),i=p.morph?ks.indexOf(p.morph):-1;
   p.morph=i+1<ks.length?ks[i+1]:null;S.magic();G.morphMsg={v,t:1.5,s:p.morph?'Si '+MORPH_NAME[p.morph]+'!':'Si zase ty!'}}
 function hideNext(){if(G.round>=HIDE_R){hideEnd();return}hideRound()}
-function hideEnd(){G.state='over';const[a,b]=G.score,w=a>b?0:b>a?1:-1;total+=10;save();
+function hideEnd(){G.state='over';const[a,b]=G.score,w=a>b?0:b>a?1:-1;stat('skryvacka');total+=10;save();
   $('e-t').textContent=w<0?'Remíza!':'Vyhráva Hráč '+(w+1)+'!';$('e-s').textContent='Schovávačka skončila '+a+' : '+b+'. Obaja dostávate 10 hviezdičiek do Dielne.';$('b-again').textContent='Hrať znova';againFn=newHide;show('s-end');w<0?S.card():S.win()}
 
 /* ---------- KVÍZ A MEGA ÚLOHA ---------- */
@@ -2035,8 +2048,62 @@ function quizQ(){const[q,ans]=qz.list[qz.i],opts=ans.map((a,i)=>({a,ok:i===0})).
     for(const o of $('qz-a').children)if(o.dataset.ok==='1')o.classList.add('ok');setTimeout(()=>{qz.i++;qz.i<10?quizQ():quizEnd()},1100)};
   const f=$('qz-a').querySelector('button');if(f&&!touchMode)f.focus({preventScroll:true})}
 function quizEnd(){$('qz-a').innerHTML='';const p=qz.ok*10;$('qz-n').textContent='Výsledok: '+qz.ok+' z 10 ('+p+' %)';
-  if(qz.ok>=9){const m=MEGAS[Math.random()*MEGAS.length|0];mega={day:today(),id:m.id,n:m.n,t:m.t,c:0,done:false};saveMega();S.win();$('qz-q').textContent='Výborne! Získal si MEGA ÚLOHU: '+m.t+'. Splň ju v Príbehu alebo v Nekonečných vlnách a dostaneš 100 ★.';$('qz-m').textContent=''}
+  if(qz.ok>=9){stat('kviz');const m=MEGAS[Math.random()*MEGAS.length|0];mega={day:today(),id:m.id,n:m.n,t:m.t,c:0,done:false};saveMega();S.win();$('qz-q').textContent='Výborne! Získal si MEGA ÚLOHU: '+m.t+'. Splň ju v Príbehu alebo v Nekonečných vlnách a dostaneš 100 ★.';$('qz-m').textContent=''}
   else{S.lose();$('qz-q').textContent='Na mega úlohu treba aspoň 9 správnych odpovedí. Ďalší pokus máš zajtra!'}}
+
+/* ---------- ALBUM ODZNAKOV ---------- */
+const ALB_KEY='rozpravkova-arena-odznaky',BADGE_RW=20;
+let alb={s:{},bosses:[],heroes:[],got:{}};try{const a=JSON.parse(localStorage.getItem(ALB_KEY));if(a)alb=Object.assign(alb,a)}catch(e){}
+for(const L of LEVELS.slice(0,prog-1))if(L.boss&&!alb.bosses.includes(L.boss))alb.bosses.push(L.boss);/* bossovia porazení ešte pred albumom */
+const saveAlb=()=>{try{localStorage.setItem(ALB_KEY,JSON.stringify(alb))}catch(e){}};
+function stat(k){alb.s[k]=(alb.s[k]||0)+1;saveAlb();checkBadges()}
+function albAdd(k,id){if(HEROES[id]&&HEROES[id].photo)return;if(!alb[k].includes(id)){alb[k].push(id);saveAlb();checkBadges()}}
+const st0=k=>alb.s[k]||0,BASEH=Object.keys(HEROES),ALLB=Object.keys(BOSS);
+const bHero=(id,s=1.05)=>c=>drawHero(c,id,0,3,s,0,1,false,null),bWpn=(id,s=1.2)=>c=>drawWeaponIcon(c,id,0,0,s,.2),bStar=(n,r)=>c=>{for(let i=0;i<n;i++){const a=i/n*TAU-Math.PI/2;c.fillStyle='#ffd84a';starPath(c,n>1?Math.cos(a)*11:0,n>1?Math.sin(a)*11:0,r);c.fill();c.strokeStyle='#e6a817';c.lineWidth=1.2;c.stroke()}};
+/* n: koľko treba, v: koľko už hráč má, col: pozadie odznaku, ic: obrázok */
+const BADGES=[
+  {id:'navod',name:'Prvé kroky',d:'Prejdi návodom Ako sa hrá',n:1,v:()=>st0('navod'),col:'#ffe2cc',ic:bHero('ciap')},
+  {id:'lvl1',name:'Prvá výhra',d:'Zvládni 1. level',n:1,v:()=>prog-1,col:'#d9f0c8',ic:c=>drawObs(c,[0,-2,14],'tree')},
+  {id:'lvl8',name:'Pokoriteľ ľadu',d:'Zvládni 8 levelov',n:8,v:()=>prog-1,col:'#d6ebff',ic:c=>drawSnehuliak(c,0,3,.95,0,1,0)},
+  {id:'lvl16',name:'Záchranca krajiny',d:'Zvládni 16 levelov',n:16,v:()=>prog-1,col:'#e9dcff',ic:c=>drawDragon(c,0,3,.55,0,1,false,0,'#b07ad8')},
+  {id:'lvl20',name:'Vládca mora',d:'Zvládni všetkých 20 levelov',n:20,v:()=>prog-1,col:'#bfe9f0',ic:c=>drawChobot(c,0,4,.62,0,1,0)},
+  {id:'boss',name:'Postrach bossov',d:'Poraz každého bossa',n:ALLB.length,v:()=>alb.bosses.length,col:'#ffd9dc',ic:c=>drawWolf(c,0,3,1.05,0,1,false,0,true)},
+  {id:'kill1',name:'Zlobivci, kšá!',d:'Zažeň 100 zlobivcov',n:100,v:()=>st0('kill'),col:'#ece4f4',ic:c=>drawMouse(c,0,2,1.3,0,1,false)},
+  {id:'kill2',name:'Kráľ poriadku',d:'Zažeň 1500 zlobivcov',n:1500,v:()=>st0('kill'),col:'#ffe9b8',ic:c=>{c.translate(0,8);drawHat(c,'crown',0)}},
+  {id:'star1',name:'Zberateľ hviezd',d:'Nazbieraj 500 hviezdičiek',n:500,v:()=>st0('stars'),col:'#fff3c4',ic:bStar(1,15)},
+  {id:'star2',name:'Hviezdna obloha',d:'Nazbieraj 5000 hviezdičiek',n:5000,v:()=>st0('stars'),col:'#4a4a8a',ic:bStar(5,6.5)},
+  {id:'spell',name:'Majster kúziel',d:'Použi kúzlo 100-krát',n:100,v:()=>st0('spell'),col:'#e4d6fb',ic:c=>{c.translate(-1,9);drawHat(c,'wizard',0)}},
+  {id:'heroes',name:'Kamarát všetkých',d:'Vyhraj s každým hrdinom',n:BASEH.length,v:()=>alb.heroes.length,col:'#d9f0c8',ic:c=>{drawHero(c,'hrasko',-9,3,.8,0,1,false,null);drawHero(c,'popoluska',9,3,.8,0,1,false,null)}},
+  {id:'cisto',name:'Bez škrabanca',d:'Zvládni level a nestrať ani srdiečko',n:1,v:()=>st0('cisto'),col:'#ffe0e8',ic:c=>{heartPath(c,0,-14,28);c.fillStyle='#ff5d73';c.fill();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke()}},
+  {id:'tazka',name:'Nebojsa',d:'Zvládni level na obťažnosti Hrdinská',n:1,v:()=>st0('tazka'),col:'#e3e8f2',ic:bWpn('mec')},
+  {id:'dvojka',name:'Nerozlučná dvojka',d:'Zvládni level spolu s kamarátom',n:1,v:()=>st0('dvojka'),col:'#ffe2cc',ic:c=>{drawHero(c,'janicko',-9,3,.8,0,1,false,null);drawHero(c,'marienka',9,3,.8,0,1,false,null)}},
+  {id:'vlny',name:'Vytrvalec',d:'Prežij 10 nekonečných vĺn',n:10,v:()=>record,col:'#cfe6fb',ic:c=>{c.strokeStyle='#4a90e2';c.lineWidth=3.6;c.lineCap='round';for(const y of[-8,0,8]){c.beginPath();c.moveTo(-14,y);c.bezierCurveTo(-7,y-8,-5,y+7,1,y);c.bezierCurveTo(6,y-6,9,y+6,14,y-1);c.stroke()}}},
+  {id:'posledny',name:'Posledný hrdina',d:'Skonči prvý v hre Posledný hrdina',n:1,v:()=>st0('posledny'),col:'#ffe9b8',ic:c=>{c.fillStyle='#ffd84a';c.beginPath();c.moveTo(-9,-13);c.lineTo(9,-13);c.quadraticCurveTo(9,3,0,4);c.quadraticCurveTo(-9,3,-9,-13);c.fill();c.fillRect(-2,3,4,7);c.fillRect(-7,9,14,4);c.strokeStyle='#e6a817';c.lineWidth=2.4;c.beginPath();c.arc(-10,-7,4,1.2,4.6);c.moveTo(11.5,-10.7);c.arc(10,-7,4,-1.2,2);c.stroke();c.fillStyle='#fff';starPath(c,0,-6,4.5);c.fill()}},
+  {id:'tim',name:'Tímový hráč',d:'Vyhraj 5 tímových hier v Aréne',n:5,v:()=>st0('tim'),col:'#ffd9dc',ic:c=>{drawHero(c,'robin',-10,4,.7,0,1,false,null);drawHero(c,'kocur',10,4,.7,0,1,false,null);drawHero(c,'rapunzel',0,1,.75,0,1,false,null)}},
+  {id:'suboj',name:'Férový súper',d:'Dohraj Súboj 1 v 1',n:1,v:()=>st0('suboj'),col:'#dbe8fb',ic:c=>{c.save();c.translate(-7,0);drawWeaponIcon(c,'palica',0,0,.85);c.restore();c.scale(-1,1);drawWeaponIcon(c,'palica',-7,0,.85)}},
+  {id:'skryvacka',name:'Neviditeľný',d:'Dohraj Schovávačku',n:1,v:()=>st0('skryvacka'),col:'#d9f0c8',ic:c=>{drawHero(c,'mysiak',0,-3,.8,0,1,false,null);drawObs(c,[0,9,11],'bush')}},
+  {id:'kviz',name:'Múdra hlava',d:'Odpovedz v kvíze správne aspoň na 9 otázok',n:1,v:()=>st0('kviz'),col:'#f6e3c8',ic:c=>drawBud(c,'owl',0,5,1.5,0,1,false)},
+  {id:'denne',name:'Usilovná včielka',d:'Splň všetky 3 denné úlohy',n:1,v:()=>st0('denne'),col:'#fff3c4',ic:c=>{ell(c,-4,-9,5,8,'rgba(200,230,255,.95)',-.4);ell(c,5,-9,5,8,'rgba(200,230,255,.95)',.4);ell(c,0,2,13,9,'#ffd84a');c.save();c.beginPath();c.ellipse(0,2,13,9,0,0,TAU);c.clip();c.fillStyle='#5b3a2a';c.fillRect(-9,-8,4,20);c.fillRect(-2,-8,4,20);c.restore();eyes(c,8,0,2.6,1.4)}},
+  {id:'zbran',name:'Majster kováč',d:'Vylepši zbraň na najvyššiu úroveň',n:5,v:()=>Math.max(...Object.values(wlv)),col:'#e3e8f2',ic:bWpn('luk')},
+  {id:'moda',name:'Módna prehliadka',d:'Kúp si 5 klobúčikov',n:5,v:()=>ward.hats.length,col:'#ffe0f0',ic:c=>{c.translate(0,10);drawHat(c,'top',0)}},
+  {id:'pal',name:'Verný kamarát',d:'Kúp pomocníka v Dielni',n:1,v:()=>pals.length,col:'#f6e3c8',ic:c=>drawBud(c,'dog',-1,0,1.4,0,1,false)},
+  {id:'foto',name:'Fotograf',d:'Vytvor hrdinu v Okolí',n:1,v:()=>Object.values(HEROES).filter(h=>h.photo).length,col:'#d6ebff',ic:c=>{c.fillStyle='#5b5470';c.beginPath();c.roundRect(-14,-8,28,19,4);c.fill();c.fillRect(-6,-12,12,6);circ(c,0,1.5,7,'#fff');circ(c,0,1.5,5,'#5aa9e6');circ(c,-1.6,0,1.6,'#fff');circ(c,10,-4,1.6,'#ffd84a')}}
+];
+let badgeBusy=false;
+function checkBadges(){if(badgeBusy)return;const nw=BADGES.filter(b=>!alb.got[b.id]&&b.v()>=b.n);if(!nw.length)return;
+  badgeBusy=true;for(const b of nw)alb.got[b.id]=today();total+=nw.length*BADGE_RW;saveAlb();save();badgeBusy=false;
+  toast(nw.length===1?'Nový odznak: '+nw[0].name+'! +'+BADGE_RW+' ★':'Nové odznaky: '+nw.length+'! +'+nw.length*BADGE_RW+' ★');if(ac)S.sing()}
+let toastQ=[],toastT=null;
+function toast(s){toastQ.push(s);if(!toastT)toastNext()}
+function toastNext(){const el=$('note'),s=toastQ.shift();if(!s){el.hidden=true;toastT=null;return}el.textContent=s;el.hidden=false;toastT=setTimeout(toastNext,3200)}
+function drawBadge(c,b,on){c.save();c.translate(40,40);
+  for(let i=0;i<16;i++){const a=i/16*TAU;circ(c,Math.cos(a)*31,Math.sin(a)*31,6,on?'#ffd84a':'#c9bcc4')}circ(c,0,0,31,on?'#ffd84a':'#c9bcc4');circ(c,0,0,26.5,on?'#fff':'#ded5da');circ(c,0,0,24.5,on?b.col:'#e9e2e6');
+  if(!on){c.globalAlpha=.22;if('filter' in c)c.filter='grayscale(1)'}c.save();c.beginPath();c.arc(0,0,24.5,0,TAU);c.clip();b.ic(c);c.restore();c.restore()}
+function albumOpen(){
+  const n=BADGES.filter(b=>alb.got[b.id]).length;$('al-n').textContent=n+' z '+BADGES.length;
+  $('album').innerHTML=BADGES.map(b=>{const on=!!alb.got[b.id],v=Math.min(b.n,b.v());return `<div class="pick bdg${on?' on':''}"><canvas width="160" height="160"></canvas><b>${b.name}</b><small>${b.d}</small>${on?'<small class="ok">✓ Získaný</small>':b.n>1?`<span class="pbar"><i style="width:${v/b.n*100}%"></i></span><small>${v} z ${b.n}</small>`:''}</div>`}).join('');
+  [...$('album').children].forEach((el,i)=>{const c=el.querySelector('canvas').getContext('2d');c.scale(2,2);drawBadge(c,BADGES[i],!!alb.got[BADGES[i].id])});
+  show('s-album')}
 
 /* ---------- VYKRESLENIE ---------- */
 let menuT=0,intro=null;
@@ -2329,7 +2396,7 @@ function introSounds(){const cues=[3.4,7.6,11.8];if(introCue<cues.length&&intro.
 
 /* ---------- OBRAZOVKY ---------- */
 const SHORT={robin:'Robin',ciap:'Čiapočka',hrasko:'Hraško',kocur:'Kocúr',rapunzel:'Rapunzel',snehulienka:'Snehulienka',janicko:'Janíčko',valibuk:'Valibuk',marienka:'Marienka',dlhan:'Dlháň',jakubko:'Jakubko',krajcirik:'Krajčírik',popoluska:'Popoluška',palculienka:'Palculienka',bajaja:'Bajaja',mysiak:'Chrumko'};okRegister();
-const scrs=['s-title','s-levels','s-hero','s-show','s-duel','s-hide','s-quiz','s-okolie','s-shop','s-ward','s-cards','s-pause','s-end'];
+const scrs=['s-title','s-levels','s-hero','s-show','s-duel','s-hide','s-quiz','s-okolie','s-shop','s-ward','s-album','s-cards','s-pause','s-end'];
 function show(id){document.body.classList.toggle('playing',!id&&!!G);requestAnimationFrame(fit);for(const s of scrs)$(s).hidden=s!==id;if(id){const f=$(id).querySelector('button:not(:disabled)');if(f&&!touchMode)f.focus({preventScroll:true})}}
 function pickCards(){$('heroes').innerHTML=Object.entries(HEROES).map(([k,h])=>`<button class="pick" data-h="${k}" aria-pressed="${k===pickHero}"><canvas width="240" height="200"></canvas><b>${h.name}</b><small>Zbraň: ${WEAPONS[h.w].name} (úroveň ${wlv[h.w]})</small><small>${h.desc}</small>${k==='robin'?'<small>Pomocníčka: Krásna Mariana</small>':''}<span class="bars"><span>Rýchlosť</span><i style="width:${h.stats[0]*20}%"></i><span>Srdiečka</span><i style="width:${h.stats[1]*20}%"></i><span>Kúzlo</span><i style="width:${h.stats[2]*20}%"></i></span></button>`).join('');
   for(const b of $('heroes').querySelectorAll('.pick')){const c=b.querySelector('canvas').getContext('2d');c.scale(2,2);drawHero(c,b.dataset.h,52,58,2.1,0,1,false);drawWeaponIcon(c,HEROES[b.dataset.h].w,100,74,1.2,.3);b.onclick=()=>{pickHero=b.dataset.h;S.click();for(const o of $('heroes').children)o.setAttribute('aria-pressed',o===b)}}}
@@ -2371,7 +2438,7 @@ function shop(){
 function bankStars(){if(G&&!G.banked&&G.state!=='over'&&G.stars>0){total+=G.stars;G.banked=1;save()}}
 addEventListener('pagehide',bankStars);
 const TAGLINE=$('tagline').textContent;
-function showTitle(){bankStars();G=null;{const n=!tutDone();$('b-story').classList.toggle('first',n);$('tagline').textContent=n?'Si tu prvýkrát? Začni tlačidlom Príbeh a hra ťa všetko naučí.':TAGLINE}musFast=false;tbtn=[];$('tot').textContent=total?'Hviezdičky do Dielne a Šatníka: '+total+'.':'';{const D1=daily(),n=D1.quests.filter(q=>q.done).length;$('dly').innerHTML='<b>Dnešné úlohy ('+n+' z 3):</b> '+D1.quests.map(q=>(q.done?'✓ ':'')+q.t+(q.done?'':' ('+q.c+'/'+q.n+')')).join(' · ')+'. Za každú dostaneš 15 ★. Plníš ich v Príbehu a v Nekonečných vlnách.'+(mega&&!mega.done?' <b>Mega úloha:</b> '+mega.t+' ('+mega.c+'/'+mega.n+'), odmena 100 ★.':'')}show('s-title')}
+function showTitle(){bankStars();checkBadges();G=null;{const n=!tutDone();$('b-story').classList.toggle('first',n);$('tagline').textContent=n?'Si tu prvýkrát? Začni tlačidlom Príbeh a hra ťa všetko naučí.':TAGLINE}musFast=false;tbtn=[];$('tot').textContent=total?'Hviezdičky do Dielne a Šatníka: '+total+'.':'';{const D1=daily(),n=D1.quests.filter(q=>q.done).length;$('dly').innerHTML='<b>Dnešné úlohy ('+n+' z 3):</b> '+D1.quests.map(q=>(q.done?'✓ ':'')+q.t+(q.done?'':' ('+q.c+'/'+q.n+')')).join(' · ')+'. Za každú dostaneš 15 ★. Plníš ich v Príbehu a v Nekonečných vlnách.'+(mega&&!mega.done?' <b>Mega úloha:</b> '+mega.t+' ('+mega.c+'/'+mega.n+'), odmena 100 ★.':'')}show('s-title')}
 function showCards(){
   G.state='cards';const pool=UPS.filter(u=>u.id!=='lv'||lvOf(G.hero)<5),ch=[];while(ch.length<3)ch.push(pool.splice(Math.random()*pool.length|0,1)[0]);
   G.choices=ch;
@@ -2415,6 +2482,8 @@ $('b-sback').onclick=()=>{S.click();showTitle()};
 $('b-ward').onclick=()=>{audio();S.click();wdOpen()};
 $('b-wback').onclick=()=>{S.click();showTitle()};
 $('wd-buy').onclick=wdBuy;
+$('b-album').onclick=()=>{audio();S.click();albumOpen()};
+$('b-alback').onclick=()=>{S.click();showTitle()};
 $('b-intro').onclick=()=>{S.click();introCue=0;startIntro()};
 $('skip').onclick=()=>endIntro();
 $('tutskip').onclick=()=>{S.click();tutSkip()};
