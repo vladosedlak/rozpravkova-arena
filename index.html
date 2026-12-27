@@ -86,7 +86,8 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(74,34,56,.22)
 @media(max-width:600px),(max-height:620px){.scr .wdtop{flex-wrap:nowrap;top:-14px}.scr #wd-cv{width:104px;height:104px;flex:none}#wd-buy{font-size:16px;padding:6px 14px;min-height:44px}#wd-m{font-size:14px;margin:0;line-height:1.3}}
 #wd-buy[hidden]{display:none}.big:disabled{opacity:.5;cursor:default}
 #wd-hats .opt,#wd-cols .opt{width:104px}#wd-hats canvas{background:#d9efc6;border-radius:12px;margin-bottom:3px}.mini .lock canvas{opacity:.8}
-.row[hidden],.p2box[hidden],.help[hidden],.opt[hidden]{display:none}
+.row[hidden],.mini[hidden],.pl[hidden],.big[hidden],.p2box[hidden],.help[hidden],.opt[hidden]{display:none}
+#n-set:not([hidden]){display:flex;flex-direction:column}
 .okform{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:start;text-align:left;margin:10px 0}
 .okph{display:flex;flex-direction:column;align-items:center;gap:8px}
 #ok-cv{width:180px;height:180px;border-radius:20px;touch-action:none;cursor:grab;background:#f6ece2}
@@ -284,6 +285,7 @@ body.touch.playing header{display:none}
     </section>
     <section class="scr" id="s-duel" hidden>
       <h2>Súboj 1 v 1</h2>
+      <div class="row"><button class="opt" aria-pressed="true">Na jednom zariadení</button><button class="opt" id="b-dnet" aria-pressed="false">Cez internet<small>každý na svojom zariadení</small></button></div>
       <p>Dvaja hráči na jednom počítači alebo tablete. Kto prvý vyhrá 2 kolá, vyhráva. Zbrane majú v súboji rovnakú silu.</p>
       <div class="duo">
         <div class="pl" data-p="0"><h3>Hráč 1</h3><div class="mini hs"></div><p class="help kb">WASD pohyb, medzerník útok, G kúzlo</p></div>
@@ -294,6 +296,27 @@ body.touch.playing header{display:none}
       <button class="big alt" id="b-dback">Späť</button>
       <button class="big" id="b-dgo">Do súboja!</button>
     </section>
+    <section class="scr" id="s-net" hidden>
+      <h2>Súboj cez internet</h2>
+      <div id="n-set">
+        <p>Každý hráte na svojom zariadení. Kto prvý vyhrá 2 kolá, vyhráva. Zbrane aj kúzla majú rovnakú silu.</p>
+        <b>Tvoj hrdina:</b>
+        <div class="mini" id="net-h"></div>
+        <div class="duo" id="n-duo">
+          <div class="pl" data-p="0" id="n-hbox"><h3>Pozvem kamaráta</h3><button class="big" id="b-nhost">Vytvoriť hru</button><div class="mini maps" id="net-map"></div></div>
+          <div class="pl" data-p="1"><h3 id="n-jt">Mám kód od kamaráta</h3><form class="code" id="netf" autocomplete="off"><input id="neti" placeholder="Kód" maxlength="8" autocapitalize="characters" spellcheck="false" aria-label="Kód od kamaráta"><button class="big" type="submit">Pripojiť sa</button></form></div>
+        </div>
+      </div>
+      <div id="n-wait" hidden><div id="n-inv">
+        <p>Pošli kamarátovi odkaz alebo mu povedz tento kód:</p>
+        <p class="ttl" id="n-code" style="letter-spacing:.15em;-webkit-user-select:text;user-select:text"></p>
+        <button class="big" id="b-nshare">Poslať odkaz</button>
+        <button class="big alt" id="b-ncopy">Skopírovať odkaz</button>
+      </div></div>
+      <p id="n-m" role="status" style="font-weight:600;min-height:24px;margin-top:10px;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text"></p>
+      <p class="help">Hraj len s niekým, koho poznáš. V hre sa nedá písať a mená ani fotky sa neposielajú, preto tu hrdinovia z Okolia nie sú.</p>
+      <button class="big alt" id="b-nback">Späť</button>
+    </section>
     <section class="scr" id="s-cards" hidden>
       <h2>Vlna zvládnutá!</h2>
       <p>Vyber si odmenu<span class="kb"> (alebo stlač 1, 2, 3)</span>.</p>
@@ -301,7 +324,7 @@ body.touch.playing header{display:none}
     </section>
     <section class="scr" id="s-pause" hidden>
       <h2>Pauza</h2>
-      <p>Oddýchni si, zlobivci počkajú.</p>
+      <p id="pause-t">Oddýchni si, zlobivci počkajú.</p>
       <p class="help">Ovládač: ľavá páčka pohyb, A útok, X kúzlo, Start pauza. Keď hrajú dvaja a ovládač je jeden, patrí Hráčovi 2.</p>
       <button class="big" id="b-cont">Pokračovať</button>
       <button class="big alt" id="b-menu1">Do menu</button>
@@ -309,6 +332,7 @@ body.touch.playing header{display:none}
     <section class="scr" id="s-end" hidden>
       <p class="ttl" id="e-t"></p>
       <p id="e-s"></p>
+      <div class="mini" id="e-net" hidden></div>
       <button class="big" id="b-again">Hrať znova</button>
       <button class="big alt" id="b-menu2">Do menu</button>
     </section>
@@ -356,6 +380,7 @@ const S={
   click:()=>tone(660,.07,{type:'triangle',vol:.12}),
   shoot:()=>tone(900+Math.random()*250,.09,{type:'triangle',vol:.07,slide:1.6}),
   bubble:()=>tone(380+Math.random()*60,.2,{vol:.13,slide:2.3}),
+  feather:()=>tone(1100+Math.random()*200,.05,{type:'sine',vol:.05,slide:1.4}),
   swing:()=>noise(.13,{vol:.18,freq:700}),
   pop:()=>{tone(560+Math.random()*120,.1,{vol:.2,slide:2.6});tone(1300,.07,{type:'triangle',vol:.06,delay:.03})},
   trap:()=>tone(700,.15,{vol:.1,slide:1.8}),
@@ -488,7 +513,7 @@ const cost=lv=>lv*15;
 /* Príbeh mal pôvodne 16 levelov: kto došiel na koniec, má otvorený aj podmorský svet. */
 try{if(!localStorage.getItem('rozpravkova-arena-more')){localStorage.setItem('rozpravkova-arena-more','1');if(prog===16){prog=17;save()}}}catch(e){}
 let chestH=[];try{const v=localStorage.getItem('rozpravkova-arena-truhla');if(v==='1')chestH=[Object.keys(HEROES)[Math.random()*Object.keys(HEROES).length|0]];else chestH=JSON.parse(v||'[]')||[]}catch(e){chestH=[]}const CHEST_COST=200;
-const SPX=p=>p&&p.ctrl!=='bot'&&chestH.includes(p.id)?2.5:1;
+const SPX=p=>p&&!G.net&&p.ctrl!=='bot'&&chestH.includes(p.id)?2.5:1;
 const saveChest=()=>{try{localStorage.setItem('rozpravkova-arena-truhla',JSON.stringify(chestH))}catch(e){}};saveChest();
 const FOENAME={wolf:'vlkov',mouse:'myšiek',hrib:'hríbov',vrana:'vrán',sliz:'želé',skriatok:'škriatkov',duch:'strašidielok',snehuliak:'snehuliačikov',jezko:'ježkov',meduza:'medúz',krab:'krabov',rybka:'rybiek'};
 const GEMS={fire:{name:'Ohnivý',col:'#ff7a3d',cost:30},ice:{name:'Ľadový',col:'#7cc8f5',cost:30},zap:{name:'Bleskový',col:'#ffd84a',cost:40}};
@@ -1225,7 +1250,7 @@ const savePals=()=>{try{localStorage.setItem(PAL_KEY,JSON.stringify(pals))}catch
 const BUDS=[{k:'fairy',n:'Víla Iskierka',sh:'star'},{k:'dog',n:'Psík Dunčo',sh:'bone'},{k:'owl',n:'Sovička Hú',sh:'book'},{k:'hedge',n:'Ježko Bodliak',sh:'leaf'},{k:'cat',n:'Mačička Mica',sh:'yarn'}];
 const budOf=id=>{const i=Object.keys(HEROES).indexOf(id);return BUDS[(i<0?okHash(id):i)%BUDS.length]};
 function updBuds(dt){
-  if(!G||G.kind==='hide')return;
+  if(!G||G.kind==='hide'||G.net)return;
   if(!G.buds){const own=(G.arena?G.ps:G.heroes)||[];G.buds=own.filter(h=>h.ctrl!=='bot'&&pals.includes(h.id)).map(o=>({o,x:o.x-34,y:o.y+10,cd:1.5,b:budOf(o.id),face:1,moving:false,t:Math.random()*5}))}
   for(const u of G.buds){const o=u.o;u.t+=dt;if(o.alive===false||o.respawn>0)continue;
     const tx=o.x-30*(o.face||1),ty=o.y+12,dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy);u.moving=d>6;if(d>400){u.x=tx;u.y=ty}else{u.x+=dx*Math.min(1,dt*5);u.y+=dy*Math.min(1,dt*5)}
@@ -1316,13 +1341,13 @@ function freePt(x,y){for(let k=0;k<60&&inObs(x,y,26);k++){x+=rnd(-30,30);y+=rnd(
 /* ---------- SPOLOČNÉ PRE HRDINOV ---------- */
 function banner(text,sub,t=2.4){G.banner={text,sub,t,max:t}}
 function mkHero(id,x,y,o={}){const h=HEROES[id];return Object.assign({id,w:h.w,x,y,r:15,kx:0,ky:0,hp:h.hp,max:h.hp,inv:0,face:1,cd:0,acd:2,jump:0,jmax:.38,jx:0,jy:0,moving:false,ax:1,ay:0,lmx:1,lmy:0,team:0,alive:true,shield:0,boost:0,trap:0},o)}
-function poof(x,y,n=14,big=false){
+function poof(x,y,n=14,big=false){netEv('p',Math.round(x),Math.round(y),n,big?1:0);
   const cols=['#ffd84a','#ff8aa5','#9fd8ff','#c6a8ff','#ffffff','#ffb36b'];
   for(let i=0;i<n;i++){const a=Math.random()*TAU,s=rnd(60,big?320:180);
     G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,life:rnd(.5,1),max:1,col:cols[i%cols.length],sh:i%3,sz:rnd(3,big?8:5),rot:Math.random()*TAU,g:120})}
 }
-function notes(x,y){for(let i=0;i<14;i++){const a=Math.random()*TAU,sp=rnd(60,160);G.parts.push({x,y:y-20,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-60,life:1.4,max:1.4,col:['#b07ad8','#e8434b','#4a90e2','#e6a817'][i%4],sh:3,sz:18,rot:0,g:0})}}
-function ring(x,y,col,n=18,sp=200){for(let i=0;i<n;i++){const a=i/n*TAU;G.parts.push({x:x+Math.cos(a)*20,y:y+Math.sin(a)*10+10,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.5,life:.5,max:.5,col,sh:1,sz:4,rot:0,g:0})}}
+function notes(x,y){netEv('n',Math.round(x),Math.round(y));for(let i=0;i<14;i++){const a=Math.random()*TAU,sp=rnd(60,160);G.parts.push({x,y:y-20,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-60,life:1.4,max:1.4,col:['#b07ad8','#e8434b','#4a90e2','#e6a817'][i%4],sh:3,sz:18,rot:0,g:0})}}
+function ring(x,y,col,n=18,sp=200){netEv('r',Math.round(x),Math.round(y),col,n,sp);for(let i=0;i<n;i++){const a=i/n*TAU;G.parts.push({x:x+Math.cos(a)*20,y:y+Math.sin(a)*10+10,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.5,life:.5,max:.5,col,sh:1,sz:4,rot:0,g:0})}}
 const dm=p=>G.arena?1:G.up.dmg;
 function tgts(p){return G.arena?G.ps.filter(o=>o.alive&&o.team!==p.team):G.enemies.filter(e=>!e.dead&&e.born<=0&&!e.ghost)}
 function hitT(p){return G.arena?(t,dmg,nx,ny,kb,stun)=>{if(stun&&t.inv<=0&&t.shield<=0)t.trap=.4;fHit(t,p.x,p.y)}
@@ -1347,7 +1372,7 @@ function weaponFire(p,w,st,dmg,own,tg,hit){
   else if(w==='jablko'){for(let i=0;i<st.n;i++){const aa=a+(i-(st.n-1)/2)*.22;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*400,vy:Math.sin(aa)*400,r:9,dmg,kind:'apple',life:1.1,own,p,split:st.split})}S.throw()}
   else if(w==='luk'){for(let i=0;i<st.n;i++){const aa=a+(i-(st.n-1)/2)*.16;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*620,vy:Math.sin(aa)*620,r:6,dmg,kind:'arrow',life:.85,own,p,pierce:st.pierce?3:0,hits:new Map()})}S.whip()}
   else if(w==='palicka'){for(let i=0;i<st.n;i++){const aa=a+(i-(st.n-1)/2)*.2;G.shots.push({x:p.x,y:p.y-8,vx:Math.cos(aa)*470,vy:Math.sin(aa)*470,r:7,dmg,kind:'spark',life:1.1,own,p,home:st.home})}S.twinkle()}
-  else if(w==='pierko'){for(let i=0;i<st.n;i++){const aa=a+(i-(st.n-1)/2)*.14;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*560,vy:Math.sin(aa)*560,r:6,dmg,kind:'feather',life:.72,own,p,ph:Math.random()*6,pierce:st.pierce?2:0,hits:new Map()})}tone(1100+Math.random()*200,.05,{type:'sine',vol:.05,slide:1.4})}
+  else if(w==='pierko'){for(let i=0;i<st.n;i++){const aa=a+(i-(st.n-1)/2)*.14;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*560,vy:Math.sin(aa)*560,r:6,dmg,kind:'feather',life:.72,own,p,ph:Math.random()*6,pierce:st.pierce?2:0,hits:new Map()})}S.feather()}
   else if(w==='syr'){for(let i=0;i<st.n;i++){const aa=a+(i-(st.n-1)/2)*.22;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*420,vy:Math.sin(aa)*420,r:9,dmg,kind:'cheese',life:1.1,own,p,bounce:st.bounce?2:0})}S.throw()}
   else if(w==='kamienky'){for(let i=0;i<st.n;i++){const aa=a+(i-(st.n-1)/2)*.22;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*450,vy:Math.sin(aa)*450,r:5,dmg,kind:'pebble',life:st.life,own,p})}S.throw()}
   else if(w==='fazula'){for(let i=0;i<st.n;i++){const aa=a+(i-(st.n-1)/2)*.2;G.shots.push({x:p.x,y:p.y-6,vx:Math.cos(aa)*480,vy:Math.sin(aa)*480,r:6,dmg,kind:'bean',life:1,own,p,stun:st.stun})}S.shoot()}
@@ -1374,6 +1399,7 @@ function moveShot(s,dt){
     if(b){const nx=(s.x-b.x)/(Math.hypot(s.x-b.x,s.y-b.y)||1),ny=(s.y-b.y)/(Math.hypot(s.x-b.x,s.y-b.y)||1),dd=s.vx*nx+s.vy*ny;s.vx-=2*dd*nx;s.vy-=2*dd*ny;s.x=b.x+nx*(b.r+2);s.y=b.y+ny*(b.r+2);s.bounce--;s.life=Math.max(s.life,.6);S.blop()}else{s.life=0;poof(s.x,s.y,4)}}}
 }
 function ability(p){
+  if(G&&G.net==='guest'){if(NET&&G.state==='play'&&p.acd<=0)NET.spell++;return}
   if(!G||G.state!=='play'||!p.alive||p.acd>0||p.jump>0||p.trap>0||G.freeze>0)return;
   if(G.kind==='hide'){if(p.role==='seek'&&G.count>0)return;p.acd=6;p.boost=1.6;S.whip();poof(p.x,p.y,6);return}
   p.acd=HEROES[p.id].acd*(G.arena?1.2:G.up.acd);quest('spell');
@@ -1473,7 +1499,7 @@ function padMove(dx,dy){const s=padScr();if(!s)return;const L=padBtns(s),c=docum
 function padClick(){const s=padScr();if(!s)return;const c=document.activeElement;if(!padBtns(s).includes(c)){padFocus(padBtns(s)[0]);return}
   const m=mid(c);c.click();const s2=padScr();if(s2&&s2===s&&!padBtns(s).includes(document.activeElement)){/* obrazovka sa prekreslila: vráť sa na to isté miesto */
     let best=null,bd=1e9;for(const b of padBtns(s)){const q=mid(b),d=Math.hypot(q.x-m.x,q.y-m.y);if(d<bd){bd=d;best=b}}padFocus(best)}}
-function padBack(){const s=padScr();if(!s)return;const b=['b-lback','b-back','b-shback','b-sback','b-wback','b-alback','b-hback','b-okback','b-qback','b-dback','b-menu2'].map($).find(b=>b&&b.offsetParent&&s.contains(b));if(b)b.click()}
+function padBack(){const s=padScr();if(!s)return;const b=['b-lback','b-back','b-shback','b-sback','b-wback','b-alback','b-hback','b-okback','b-qback','b-dback','b-nback','b-menu2'].map($).find(b=>b&&b.offsetParent&&s.contains(b));if(b)b.click()}
 addEventListener('gamepadconnected',()=>toast('Ovládač je pripojený. A: útok, X: kúzlo, Start: pauza'));
 addEventListener('gamepaddisconnected',()=>{padUse(false);pause()});
 addEventListener('keydown',()=>padUse(false),true);addEventListener('pointerdown',()=>padUse(false),true);
@@ -1656,9 +1682,9 @@ function updateStory(dt){
   if(G.flee){G.flee.x+=G.flee.face*300*dt;if(bk(G.flee.b)!=='vlk')G.flee.y-=120*dt}
 }
 function humans(){return G.arena?G.ps.filter(p=>p.ctrl!=='bot'):G.heroes}
-function tether(){if(G.kind==='hide')return;const hs=humans().filter(p=>p.alive);if(hs.length<2)return;const[a,b]=hs,lx=W-140,ly=H-170;
+function tether(){if(G.kind==='hide'||G.net)return;const hs=humans().filter(p=>p.alive);if(hs.length<2)return;const[a,b]=hs,lx=W-140,ly=H-170;
   let dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>lx){const o=(Math.abs(dx)-lx)/2*Math.sign(dx);a.x+=o;b.x-=o}if(Math.abs(dy)>ly){const o=(Math.abs(dy)-ly)/2*Math.sign(dy);a.y+=o;b.y-=o}}
-function camUpdate(dt){if(!G||G.kind==='hide')return;let hs=humans().filter(p=>p.alive);if(!hs.length&&G.arena)hs=G.ps.filter(p=>p.alive&&p.team===G.myTeam);if(!hs.length)hs=G.arena?G.ps.filter(p=>p.alive):G.heroes;if(!hs.length)return;
+function camUpdate(dt){if(!G||G.kind==='hide')return;let hs=(G.net?[G.me]:humans()).filter(p=>p.alive);if(!hs.length&&G.arena)hs=G.ps.filter(p=>p.alive&&p.team===G.myTeam);if(!hs.length)hs=G.arena?G.ps.filter(p=>p.alive):G.heroes;if(!hs.length)return;
   const tx=clamp(hs.reduce((s,p)=>s+p.x,0)/hs.length-W/2,0,MW-W),ty=clamp(hs.reduce((s,p)=>s+p.y,0)/hs.length-H/2,0,MH-H);
   if(!G.cam)G.cam={x:tx,y:ty};else{const k=1-Math.pow(.0015,dt);G.cam.x+=(tx-G.cam.x)*k;G.cam.y+=(ty-G.cam.y)*k}}
 function stepParts(dt){
@@ -1856,7 +1882,7 @@ function newDuel(){
   againFn=newDuel;
 }
 function duelPlace(){
-  G.ps=[0,1].map(i=>{const pt=freePt(MW/2+(i?300:-300),MH/2);const p=mkHero(duelPick[i],pt.x,pt.y,{i,ci:i,team:i,ctrl:i?'p2':'p1',lv:2,face:i?-1:1,lmx:i?-1:1});p.max+=2;p.hp=p.max;return p});
+  G.ps=[0,1].map(i=>{const pt=freePt(MW/2+(i?300:-300),MH/2);const p=mkHero(G.net?NET.ids[i]:duelPick[i],pt.x,pt.y,{i,ci:i,team:i,ctrl:G.net?(i===G.my?'me':'net'):i?'p2':'p1',lv:2,face:i?-1:1,lmx:i?-1:1});p.max+=2;p.hp=p.max;return p});if(G.net)G.me=G.ps[G.my];
   G.shots=[];G.swings=[];G.picks=[];G.heartT=8;
 }
 function newShow(){
@@ -1895,6 +1921,7 @@ function eliminate(t){
   t.alive=false;t.hp=0;poof(t.x,t.y,40,true);S.pop();
   if(G.kind==='stars'||G.kind==='ring'){t.respawn=3;if(t.carry){for(let k=0;k<t.carry;k++)G.picks.push({tp:'gem',x:clamp(t.x+rnd(-45,45),B.x0,B.x1),y:clamp(t.y+rnd(-45,45),B.y0,B.y1),t:0});t.carry=0}if(t===G.me)banner('Au!','Vrátiš sa o 3 sekundy',1.6);return}
   if(G.kind==='duel'){const w=1-t.i;G.score[w]++;
+    if(G.net){const end=G.score[w]>=2;G.freeze=end?3:2.2;netPhase(end?'e':'w',w);G.after=end?()=>netEnd(w):()=>{G.round++;duelPlace();G.freeze=2;netPhase('r')};return}
     if(G.score[w]>=2){G.freeze=3;banner('Vyhráva Hráč '+(w+1)+'!',G.score[0]+' : '+G.score[1],3);S.win();G.after=()=>arenaEnd(w)}
     else{G.freeze=2.2;banner('Kolo pre Hráča '+(w+1),'Kvietky namiesto bitky!',2.2);S.card();G.after=()=>{G.round++;duelPlace();G.freeze=2;banner('Kolo '+G.round,G.score[0]+' : '+G.score[1],2);S.wave()}}
     return}
@@ -1954,7 +1981,8 @@ function updateArena(dt){
     if(p.ctrl==='bot'){p.think-=dt;if(p.think<=0){p.think=mode==='hard'?rnd(.08,.16):rnd(.15,.3);botThink(p)}mx=p.mx;my=p.my;
       const tt=p.tgt&&p.tgt.alive?p.tgt:null;if(tt){aimAt(p,tt);const e=rnd(-G.botErr,G.botErr),a=Math.atan2(p.ay,p.ax)+e;p.ax=Math.cos(a);p.ay=Math.sin(a);fire=Math.hypot(tt.x-p.x,tt.y-p.y)<reachOf(p)}}
     else if(p.ctrl==='me'){[mx,my]=meMove();aimAt(p,t);if(!t){p.ax=p.lmx;p.ay=p.lmy}
-      fire=mouse.down||keys.Space||touchFire||((helper||touchMode)&&t&&Math.hypot(t.x-p.x,t.y-p.y)<reachOf(p))}
+      fire=mouse.down||keys.Space||touchFire||((helper||touchMode||G.net)&&t&&Math.hypot(t.x-p.x,t.y-p.y)<reachOf(p))}
+    else if(p.ctrl==='net'){const ok=NET&&NET.in&&nowS()-NET.in.at<.5;mx=ok?p.nx||0:0;my=ok?p.ny||0:0;aimAt(p,t);if(!t){p.ax=p.lmx;p.ay=p.lmy}fire=(ok&&p.nf)||(t&&Math.hypot(t.x-p.x,t.y-p.y)<reachOf(p))}
     else{const k=DK[p.ci];mx=(keys[k.r]?1:0)-(keys[k.l]?1:0);my=(keys[k.d]?1:0)-(keys[k.u]?1:0);const[jx,jy]=joyVec(p.ci);mx+=jx;my+=jy;aimAt(p,t);if(!t){p.ax=p.lmx;p.ay=p.lmy}
       fire=keys[k.a]||keys[k.a2]||(k.c&&(capsOn()||keys.Digit1||keys.Numpad1))||((touchMode||(helper&&G.kind!=='duel'))&&t&&Math.hypot(t.x-p.x,t.y-p.y)<reachOf(p))}
     if(Math.abs(mx)>.1)p.face=mx>0?1:-1;
@@ -2318,7 +2346,8 @@ function draw(){
   if(G.arena){
     const list=G.ps.filter(p=>p.alive).sort((a,b)=>a.y-b.y);
     for(const p of list){const jy=drawFighter(p,t,TCOL[p.team]);
-      if(G.kind==='duel')txt(String(p.i+1),p.x,p.y+jy-44,18,TCOL[p.team],'center','#fff');
+      if(G.net)txt(p===G.me?'Ty':'Kamarát',p.x,p.y+jy-44,15,'#fff','center',TCOL[p.team]);
+      else if(G.kind==='duel')txt(String(p.i+1),p.x,p.y+jy-44,18,TCOL[p.team],'center','#fff');
       else{const w=34,x=p.x-w/2,y=p.y+jy-42;ctx.fillStyle='rgba(74,34,56,.55)';ctx.beginPath();ctx.roundRect(x-1,y-1,w+2,7,4);ctx.fill();ctx.fillStyle=TCOL[p.team];ctx.beginPath();ctx.roundRect(x,y,w*p.hp/p.max,5,3);ctx.fill();
         if(p.carry){ctx.fillStyle='#ffd84a';starPath(ctx,p.x+w/2+10,y+2,7);ctx.fill();txt(String(p.carry),p.x+w/2+22,y+3,13)}
         if(p.ctrl==='p1'||p.ctrl==='p2')txt('Hráč '+(p.ci+1),p.x,y-11,14,'#fff','center',TCOL[p.team]);else if(p===G.me)txt('Ty',p.x,y-11,14,'#fff','center',TCOL[0]);else if(p.team===G.myTeam)txt('kamoš',p.x,y-10,11,'#fff','center',TCOL[0])}}
@@ -2402,11 +2431,12 @@ function hud(){
     drawWeaponIcon(ctx,h.w,x+32,y+25,1.45,G.t);for(let i=0;i<5;i++)circ(ctx,x+12+i*10,y+54,3.5,i<lv?'#e8434b':'rgba(74,34,56,.25)')}
   if(h2){abilBtn(h,112,H-48,28,'G');abilBtn(h2,W-50,H-50,28,'Shift')}else meButtons(h);if(G.tut)tutHud();drawJoys();drawBanner();
 }
-function meButtons(p){
-  if(touchMode){tButton(W-80,H-84,50,'Útok',v=>{touchFire=v},true);abilBtn(p,W-196,H-60,38,'Kúzlo');tbtn.push({x:W-196,y:H-60,r:38,act:()=>ability(p)});tButton(W-150,26,20,'II',pause)}
+function meButtons(p,px=W-150,py=26){
+  if(touchMode){tButton(W-80,H-84,50,'Útok',v=>{touchFire=v},true);abilBtn(p,W-196,H-60,38,'Kúzlo');tbtn.push({x:W-196,y:H-60,r:38,act:()=>ability(p)});tButton(px,py,20,'II',pause)}
   else abilBtn(p,W-50,H-50,30,padOn()?'X':'E');
 }
 function arenaHud(){
+  if(G.net){netHud();return}
   if(G.kind==='duel'){
     for(const p of G.ps){const right=p.i===1;heartsRow(p,right?W-24:24,right?-1:1,TCOL[p.i],22);
       txt('Hráč '+(p.i+1),right?W-20:20,58,16,'#fff',right?'right':'left',TCOL[p.i]);
@@ -2454,8 +2484,8 @@ function introSounds(){const cues=[3.4,7.6,11.8];if(introCue<cues.length&&intro.
 
 /* ---------- OBRAZOVKY ---------- */
 const SHORT={robin:'Robin',ciap:'Čiapočka',hrasko:'Hraško',kocur:'Kocúr',rapunzel:'Rapunzel',snehulienka:'Snehulienka',janicko:'Janíčko',valibuk:'Valibuk',marienka:'Marienka',dlhan:'Dlháň',jakubko:'Jakubko',krajcirik:'Krajčírik',popoluska:'Popoluška',palculienka:'Palculienka',bajaja:'Bajaja',mysiak:'Chrumko'};okRegister();
-const scrs=['s-title','s-levels','s-hero','s-show','s-duel','s-hide','s-quiz','s-okolie','s-shop','s-ward','s-album','s-cards','s-pause','s-end'];
-function show(id){document.body.classList.toggle('playing',!id&&!!G);requestAnimationFrame(fit);for(const s of scrs)$(s).hidden=s!==id;if(id){const f=$(id).querySelector('button:not(:disabled)');if(f&&!touchMode)f.focus({preventScroll:true})}}
+const scrs=['s-title','s-levels','s-hero','s-show','s-duel','s-net','s-hide','s-quiz','s-okolie','s-shop','s-ward','s-album','s-cards','s-pause','s-end'];
+function show(id){$('e-net').hidden=true;document.body.classList.toggle('playing',!id&&!!G);requestAnimationFrame(fit);for(const s of scrs)$(s).hidden=s!==id;if(id){const f=$(id).querySelector('button:not(:disabled)');if(f&&!touchMode)f.focus({preventScroll:true})}}
 function pickCards(){$('heroes').innerHTML=Object.entries(HEROES).map(([k,h])=>`<button class="pick" data-h="${k}" aria-pressed="${k===pickHero}"><canvas width="240" height="200"></canvas><b>${h.name}</b><small>Zbraň: ${WEAPONS[h.w].name} (úroveň ${wlv[h.w]})</small><small>${h.desc}</small>${k==='robin'?'<small>Pomocníčka: Krásna Mariana</small>':''}<span class="bars"><span>Rýchlosť</span><i style="width:${h.stats[0]*20}%"></i><span>Srdiečka</span><i style="width:${h.stats[1]*20}%"></i><span>Kúzlo</span><i style="width:${h.stats[2]*20}%"></i></span></button>`).join('');
   for(const b of $('heroes').querySelectorAll('.pick')){const c=b.querySelector('canvas').getContext('2d');c.scale(2,2);drawHero(c,b.dataset.h,52,58,2.1,0,1,false);drawWeaponIcon(c,HEROES[b.dataset.h].w,100,74,1.2,.3);b.onclick=()=>{pickHero=b.dataset.h;S.click();for(const o of $('heroes').children)o.setAttribute('aria-pressed',o===b)}}}
 function miniHeroes(el,get,set){
@@ -2496,7 +2526,7 @@ function shop(){
 function bankStars(){if(G&&!G.banked&&G.state!=='over'&&G.stars>0){total+=G.stars;G.banked=1;save()}}
 addEventListener('pagehide',bankStars);
 const TAGLINE=$('tagline').textContent;
-function showTitle(){bankStars();checkBadges();G=null;{const n=!tutDone();$('b-story').classList.toggle('first',n);$('tagline').textContent=n?'Si tu prvýkrát? Začni tlačidlom Príbeh a hra ťa všetko naučí.':TAGLINE}musFast=false;tbtn=[];$('tot').textContent=total?'Hviezdičky do Dielne a Šatníka: '+total+'.':'';{const D1=daily(),n=D1.quests.filter(q=>q.done).length;$('dly').innerHTML='<b>Dnešné úlohy ('+n+' z 3):</b> '+D1.quests.map(q=>(q.done?'✓ ':'')+q.t+(q.done?'':' ('+q.c+'/'+q.n+')')).join(' · ')+'. Za každú dostaneš 15 ★. Plníš ich v Príbehu a v Nekonečných vlnách.'+(mega&&!mega.done?' <b>Mega úloha:</b> '+mega.t+' ('+mega.c+'/'+mega.n+'), odmena 100 ★.':'')}show('s-title')}
+function showTitle(){netClose();bankStars();checkBadges();G=null;{const n=!tutDone();$('b-story').classList.toggle('first',n);$('tagline').textContent=n?'Si tu prvýkrát? Začni tlačidlom Príbeh a hra ťa všetko naučí.':TAGLINE}musFast=false;tbtn=[];$('tot').textContent=total?'Hviezdičky do Dielne a Šatníka: '+total+'.':'';{const D1=daily(),n=D1.quests.filter(q=>q.done).length;$('dly').innerHTML='<b>Dnešné úlohy ('+n+' z 3):</b> '+D1.quests.map(q=>(q.done?'✓ ':'')+q.t+(q.done?'':' ('+q.c+'/'+q.n+')')).join(' · ')+'. Za každú dostaneš 15 ★. Plníš ich v Príbehu a v Nekonečných vlnách.'+(mega&&!mega.done?' <b>Mega úloha:</b> '+mega.t+' ('+mega.c+'/'+mega.n+'), odmena 100 ★.':'')}show('s-title')}
 function showCards(){
   G.state='cards';const pool=UPS.filter(u=>u.id!=='lv'||lvOf(G.hero)<5),ch=[];while(ch.length<3)ch.push(pool.splice(Math.random()*pool.length|0,1)[0]);
   G.choices=ch;
@@ -2505,8 +2535,8 @@ function showCards(){
   show('s-cards');
 }
 function takeCard(i){if(!G||G.state!=='cards')return;G.choices[i].f();S.card();show(null);nextWave()}
-function pause(){if(G&&G.state==='play'){G.state='pause';touchFire=false;joys[0]=joys[1]=null;show('s-pause')}}
-function resume(){if(G&&G.state==='pause'){G.state='play';show(null)}}
+function pause(){if(G&&G.state==='play'){G.state='pause';touchFire=false;joys[0]=joys[1]=null;if(NET)netTx({t:'pause',on:1});netPauseUi();show('s-pause')}}
+function resume(){if(G&&G.state==='pause'&&!(NET&&NET.away)){G.state='play';if(NET)netTx({t:'pause',on:0});show(null)}}
 const pressGroup=(el,fn)=>{for(const b of el.querySelectorAll('[data-m],[data-n]'))b.onclick=()=>{S.click();fn(b);for(const o of el.querySelectorAll('[data-m],[data-n]'))o.setAttribute('aria-pressed',o===b)}};
 const syncMode=()=>{for(const b of document.querySelectorAll('[data-m]'))b.setAttribute('aria-pressed',b.dataset.m===mode)};
 pressGroup($('modes'),b=>{mode=b.dataset.m;syncMode()});pressGroup($('smodes'),b=>{mode=b.dataset.m;syncMode()});
@@ -2575,13 +2605,14 @@ addEventListener('keydown',e=>{
   if(!G)return;
   if(G.kind==='hide'&&play){if(e.code==='KeyQ')hideBlank(0);if(e.code==='Digit2'||e.code==='Numpad2')hideBlank(1);if(e.code==='KeyR')hideMorph(0);if(e.code==='Digit3'||e.code==='Numpad3')hideMorph(1)}
   if(e.code==='Escape'||e.code==='KeyP'){G.state==='play'?pause():resume();return}
+  if(G.net){if(play&&['KeyE','KeyG','ShiftRight'].includes(e.code))ability(G.me);return}
   if(G.kind==='duel'){if(play)DK.forEach((k,i)=>{if(e.code===k.m||e.code===k.m2)ability(G.ps[i])});return}
   for(const p of (G.arena?G.ps:G.heroes))if((p.ctrl==='p1'||p.ctrl==='p2')&&play){const k=DK[p.ci];if(e.code===k.m||e.code===k.m2)ability(p)}
   if(e.code==='KeyE'&&play){const me=G.arena?G.me:G.hero;if(me&&me.ctrl==='me')ability(me)}
   else if(G.state==='cards'&&/^Digit[123]$/.test(e.code))takeCard(+e.code.slice(5)-1);
 });
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='CapsLock')capsUntil=performance.now()+220});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false;touchFire=false;pause()});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false;touchFire=false;if(!NET)pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
 cv.addEventListener('pointerdown',e=>{
@@ -2590,7 +2621,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'||e.pointerType==='pen'){
     enableTouch();if(!G||G.state!=='play')return;
     for(const b of tbtn)if(Math.hypot(p.x-b.x,p.y-b.y)<b.r+10){if(b.hold){holds.set(e.pointerId,b);b.act(true)}else b.act();return}
-    let side=0;if(G.kind==='duel'||G.coop)side=p.x<W/2?0:1;else if(p.x>W*.62)return;
+    let side=0;if((G.kind==='duel'&&!G.net)||G.coop)side=p.x<W/2?0:1;else if(p.x>W*.62)return;
     if(!joys[side])joys[side]={id:e.pointerId,ox:p.x,oy:p.y,x:p.x,y:p.y};
   }else{mouse.x=p.x;mouse.y=p.y;mouse.down=true}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
@@ -2612,6 +2643,210 @@ $('b-inst').onclick=async()=>{S.click();
   if(instEv){const e=instEv;instEv=null;e.prompt();const r=await e.userChoice;if(r.outcome==='accepted')$('b-inst').hidden=true;else instEv=e;return}
   const m=$('inst-m');m.hidden=!m.hidden;m.textContent='Na iPhone a iPade: ťukni dole alebo hore na tlačidlo Zdieľať a vyber „Pridať na plochu“. Hra potom funguje aj bez internetu. Pozor, hra na ploche má vlastné hviezdičky a začína od nuly.';m.scrollIntoView({block:'nearest'})};
 
+/* ---------- HRANIE CEZ INTERNET ----------
+   Súboj 1 v 1, každý na svojom zariadení. Prehliadače sa spoja priamo (WebRTC), PeerJS ich len zoznámi podľa kódu.
+   Hru počíta zariadenie toho, kto pozval (host). Kamarát (guest) posiela ovládanie a dostáva stav hry.
+   Neposiela sa žiadny voľný text, meno ani fotka: všetko prijaté sa mení na čísla alebo sa overí v zozname. */
+const NET_V=1,NET_PFX='debaboble-duel-',NET_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',NET_LEN=5,NET_LAG=.08;
+const NET_HOME=/^https?:$/.test(location.protocol)?location.origin+location.pathname:'https://vladosedlak.github.io/rozpravkova-arena/';
+const NET_PF=['x','y','kx','ky','hp','max','inv','shield','boost','trap','jump','jmax','acd','swallow','swA','charge','face','moving','alive','tpT','slow'];
+const NET_TXT=[...Object.values(TLBL),'Sedem jednou ranou!'],NET_PICKS=['heart','cakefx','stalk'];
+let NET=null,netHero='ciap',netMute=false,netCode='';
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),nnum=(v,a,b)=>{v=+v;return v>=a?Math.min(v,b):a},r1=v=>Math.round(v*10)/10,r3=v=>Math.round(v*1000)/1000,nowS=()=>performance.now()/1000;
+const netHeroOk=id=>typeof id==='string'&&has(HEROES,id)&&!HEROES[id].sp&&!HEROES[id].base;
+function netEv(...e){if(NET&&G&&G.net==='host'&&G.state==='play'&&!netMute&&NET.ev.length<80)NET.ev.push(e)}
+for(const k of Object.keys(S)){const f=S[k];S[k]=(...a)=>{netEv('s',k);return f(...a)}}
+const netMsg=(t,bad)=>{$('n-m').textContent=t||'';$('n-m').style.color=bad?'#e8434b':''};
+function netTx(m){const c=NET&&NET.conn;if(c&&c.open)try{c.send(m)}catch(e){}}
+function netLib(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='kniznice/peerjs.min.js';s.onload=()=>window.Peer?ok():no();s.onerror=()=>{s.remove();no()};document.head.appendChild(s)})}
+
+/* --- obrazovka --- */
+function netOpen(code){
+  netClose();if(!netHeroOk(netHero))netHero='ciap';
+  miniHeroes($('net-h'),()=>netHero,v=>netHero=v);for(const b of [...$('net-h').children])if(!netHeroOk(b.dataset.h))b.remove();
+  mapRow($('net-map'));$('n-set').hidden=false;$('n-wait').hidden=true;$('n-hbox').hidden=!!code;$('n-duo').style.gridTemplateColumns=code?'minmax(0,1fr)':'';$('n-duo').style.order=code?-1:0;
+  $('n-jt').textContent=code?'Kamarát ťa pozýva do súboja!':'Mám kód od kamaráta';$('neti').value=code||'';netMsg('');show('s-net');
+}
+function netWaitUi(code){$('n-set').hidden=true;$('n-wait').hidden=false;$('n-inv').hidden=!code;$('n-code').textContent=code||''}
+function netFail(t){netClose();$('n-set').hidden=false;$('n-wait').hidden=true;netMsg(t,true)}
+function netClose(){
+  const n=NET;if(!n)return;netTx({t:'bye'});NET=null;clearInterval(n.hb);clearTimeout(n.to);
+  setTimeout(()=>{try{n.peer&&n.peer.destroy()}catch(e){}},300);
+}
+function netLost(t){
+  if(!G||!G.net){netFail(t);return}
+  netClose();G.state='over';musFast=false;G.net='off';$('e-net').hidden=true;$('e-t').textContent='Koniec hry';$('e-s').textContent=t;$('b-again').textContent='Nová hra cez internet';$('b-again').disabled=false;
+  againFn=()=>{G=null;netOpen()};show('s-end');
+}
+const NET_DOWN='Nepodarilo sa pripojiť. Skontroluj internet a skús to o chvíľu znova.';
+function netNew(role){netClose();const n=NET={role,peer:null,conn:null,ev:[],m:0,seen:nowS(),away:false,again:[null,null]};return n}
+
+/* --- spojenie --- */
+function netHost(){
+  const n=netNew('host');n.my=0;netWaitUi('');netMsg('Pripravujem hru…');
+  const start=()=>{if(NET!==n)return;const code=Array.from(crypto.getRandomValues(new Uint32Array(NET_LEN)),v=>NET_ABC[v%NET_ABC.length]).join('');
+    const p=n.peer=new Peer(NET_PFX+code,{debug:0});
+    p.on('open',()=>{if(NET!==n||n.conn)return;n.code=code;netWaitUi(code);netMsg('Čakám na kamaráta… Nechaj túto stránku otvorenú.')});
+    p.on('connection',c=>{
+      c.on('data',d=>{if(NET!==n||!d||typeof d!=='object')return;
+        if(n.conn===c){netRx(d);return}
+        if(d.t!=='hello')return;
+        if(n.conn){c.send({t:'full'});return}
+        if(d.v!==NET_V){c.send({t:'ver'});return}
+        if(!netHeroOk(d.h))return;
+        n.conn=c;n.ids=[netHero,d.h];netAlive();netStart()});
+      const gone=()=>{if(NET===n&&n.conn===c)netLost('Kamarát sa odpojil.')};c.on('close',gone);c.on('error',gone)});
+    p.on('disconnected',()=>{if(NET===n&&!n.conn&&n.code)setTimeout(()=>netRejoin(n),1500)});
+    p.on('error',e=>{if(NET!==n||n.conn)return;
+      if(e.type==='unavailable-id'&&!n.code){p.destroy();start()}
+      else if(!n.code)netFail(NET_DOWN)})};
+  netLib().then(start,()=>{if(NET===n)netFail(NET_DOWN)});
+}
+function netRejoin(n,force){const p=n.peer;if(NET!==n||n.conn||!p||p.destroyed)return;try{if(force&&!p.disconnected)p.disconnect();else if(p.disconnected)p.reconnect()}catch(e){}}
+function netJoin(code){
+  const n=netNew('guest');n.my=1;netWaitUi('');netMsg('Spájam sa s kamarátom…');let tries=0;
+  const go=()=>{if(NET!==n||n.conn)return;
+    if(++tries>40){netFail('Kamaráta sa nepodarilo nájsť. Skontroluj kód a či má hru stále otvorenú.');return}
+    const c=n.try=n.peer.connect(NET_PFX+code,{reliable:false,serialization:'json'});if(!c){n.to=setTimeout(go,2000);return}
+    clearTimeout(n.to);n.to=setTimeout(()=>{if(NET===n&&!n.conn)netFail('Kamarát sa našiel, ale vaše siete spojenie nepustili. Skúste obaja inú wifi alebo mobilný internet.')},20000);
+    c.on('open',()=>{if(NET!==n)return;c.send({t:'hello',v:NET_V,h:netHero})});
+    c.on('data',d=>{if(NET!==n||!d||typeof d!=='object'||n.try!==c)return;
+      if(!n.conn){if(d.t==='full'){netFail('V tejto hre už niekto je. Popros kamaráta o nový kód.');return}
+        if(d.t==='ver'){netFail('Jeden z vás má starú verziu hry. Obnovte obaja stránku a skúste to znova.');return}
+        if(d.t!=='start')return;clearTimeout(n.to);n.conn=c;netAlive()}
+      netRx(d)});
+    const gone=()=>{if(NET!==n)return;if(n.conn===c)netLost('Kamarát sa odpojil.')};c.on('close',gone);c.on('error',gone)};
+  netLib().then(()=>{if(NET!==n)return;const p=n.peer=new Peer({debug:0});let opened=false;
+    p.on('open',()=>{if(!opened){opened=true;go()}});
+    p.on('disconnected',()=>{if(NET===n&&!n.conn&&opened)setTimeout(()=>netRejoin(n),1500)});
+    p.on('error',e=>{if(NET!==n||n.conn)return;
+      if(e.type==='peer-unavailable'){clearTimeout(n.to);netMsg(tries>2?'Kamarát zatiaľ nečaká v hre. Skúšam ďalej… Je kód '+code+' správny?':'Hľadám kamaráta…');n.to=setTimeout(go,2500)}
+      else if(!opened)netFail(NET_DOWN)})},()=>{if(NET===n)netFail(NET_DOWN)});
+}
+function netAlive(){const n=NET;n.seen=nowS();n.hb=setInterval(()=>{if(NET!==n)return;netTx({t:'hb'});if(nowS()-n.seen>(n.away?90:10)&&!document.hidden)netLost('Spojenie s kamarátom sa prerušilo.')},1000)}
+
+/* --- priebeh súboja --- */
+function netGame(map){arenaBase('duel',map);G.net=NET.role;G.my=G.myTeam=NET.my;G.score=[0,0];G.round=1;NET.ev=[];NET.again=[null,null];NET.in=null;NET.sn=NET.rn=0;NET.st=0;duelPlace();G.me=G.ps[NET.my];$('b-again').disabled=false;againFn=netAgain;musFast=true;show(null)}
+function netStart(){const n=NET;n.m++;netGame(pickMap);G.freeze=2;
+  netTx({t:'start',m:n.m,map:G.map,ids:n.ids,tl:TILES.map(t=>[Math.round(t.x),Math.round(t.y),t.k,t.r])});netPhase('r');if(document.hidden||n.away)pause()}
+function netPhase(k,w=0){
+  netEv('b',k,w);netMute=true;const me=w===G.my,s=G.score[G.my]+' : '+G.score[1-G.my];
+  if(k==='r'){banner('Kolo '+G.round,G.round===1?'Pripraviť sa, pozor, štart!':s,2);S.wave()}
+  else if(k==='w'){banner(me?'Kolo je tvoje!':'Kolo pre kamaráta',me?'Len tak ďalej!':'Nevadí, ešte to dobehneš!',2.2);S.card()}
+  else{banner(me?'Vyhral si!':'Vyhral kamarát!',s,3);me?S.win():S.lose()}
+  netMute=false;
+}
+function netEnd(w){
+  if(NET.role==='host')netTx({t:'end',m:NET.m,w});
+  G.state='over';musFast=false;touchFire=false;joys[0]=joys[1]=null;
+  $('e-t').textContent=w===G.my?'Vyhral si!':'Vyhral kamarát!';$('e-s').textContent='Súboj skončil '+G.score[G.my]+' : '+G.score[1-G.my]+'. Dáte si odvetu? Môžeš si vybrať aj iného hrdinu.';
+  $('b-again').textContent='Odveta';$('b-again').disabled=false;
+  miniHeroes($('e-net'),()=>netHero,v=>{netHero=v;if(NET&&NET.again[NET.my]){NET.again[NET.my]=v;netTx({t:'again',m:NET.m,h:v})}});for(const b of [...$('e-net').children])if(!netHeroOk(b.dataset.h))b.remove();
+  show('s-end');$('e-net').hidden=false;
+}
+function netAgain(){if(!NET)return;NET.again[NET.my]=netHero;netTx({t:'again',m:NET.m,h:netHero});$('b-again').disabled=true;$('b-again').textContent='Čakám na kamaráta…';netTryAgain()}
+function netTryAgain(){const n=NET,[a,b]=n.again;if(n.role==='host'&&a&&b&&G.state==='over'){n.ids=[a,b];netStart()}}
+function netPauseUi(){$('b-cont').disabled=!!(NET&&NET.away);$('pause-t').textContent=!NET?'Oddýchni si, zlobivci počkajú.':NET.away?'Kamarát si na chvíľu odskočil. Počkaj, kým sa vráti.':'Hra stojí obom. Pokračovať môže ktorýkoľvek z vás.'}
+
+/* --- prijaté správy --- */
+function netRx(d){
+  const n=NET;n.seen=nowS();
+  if(d.t==='bye'){netLost('Kamarát odišiel z hry.');return}
+  if(d.t==='vis'){n.away=!!d.h;if(n.away)pause();netPauseUi();return}
+  if(n.role==='guest'&&d.t==='start'){
+    if(!has(MAPS,d.map)||!Array.isArray(d.ids)||!d.ids.every(netHeroOk)||d.ids.length!==2||!Array.isArray(d.tl)||!(d.m>n.m))return;
+    n.m=+d.m;n.ids=d.ids;n.buf=[];n.hist=[];n.off=null;n.spell=0;netGame(d.map);
+    TILES=d.tl.slice(0,20).filter(t=>Array.isArray(t)&&has(TLBL,t[2])).map(t=>({x:nnum(t[0],0,MW),y:nnum(t[1],0,MH),k:t[2],r:nnum(t[3],5,60)}));
+    if(document.hidden)pause();return}
+  if(!G||!G.net)return;
+  if(d.t==='pause'){if(d.on&&G.state==='play'){G.state='pause';touchFire=false;joys[0]=joys[1]=null;netPauseUi();show('s-pause')}else if(!d.on&&G.state==='pause'){G.state='play';show(null)}return}
+  if(d.m!==n.m)return;
+  if(d.t==='again'){if(netHeroOk(d.h)){n.again[1-n.my]=d.h;if(G.state==='over'&&!n.again[n.my])$('e-s').textContent='Kamarát chce odvetu!';netTryAgain()}return}
+  if(n.role==='host'){if(d.t==='i'&&d.n>(n.in?n.in.n:0)){const k=n.in?n.in.k:0;n.in={n:+d.n,x:nnum(d.x,-1,1),y:nnum(d.y,-1,1),f:!!d.f,k:nnum(d.k,0,1e9),at:nowS()};
+      const p=G.ps[1];p.nx=n.in.x;p.ny=n.in.y;p.nf=n.in.f;if(n.in.k>k){if(Math.hypot(p.nx,p.ny)>.15){p.lmx=p.nx;p.lmy=p.ny}ability(p)}}return}
+  if(d.t==='end'){if(G.state!=='over'){G.score=[0,1].map(i=>i===(d.w?1:0)?2:Math.min(1,G.score[i]));netEnd(d.w?1:0)}return}
+  if(d.t==='s')netSnap(d);
+}
+/* host: posiela stav približne 30-krát za sekundu */
+function netSend(){
+  const n=NET,t=nowS();if(!n||!n.conn||!G||G.net!=='host'||G.state!=='play'||t-n.st<.028)return;n.st=t;
+  const zs=(G.zaps||[]).filter(z=>!z.sent&&(z.sent=1)).map(z=>[z.x1,z.y1,z.x2,z.y2].map(Math.round)),fs=(G.ftxt||[]).filter(f=>!f.sent&&(f.sent=1)).map(f=>[Math.round(f.x),Math.round(f.y),NET_TXT.indexOf(f.s)]);
+  netTx({t:'s',m:n.m,n:++n.sn,T:r3(t),a:n.in?n.in.n:0,
+    p:G.ps.map(p=>NET_PF.map(k=>r3(+p[k]||0))),
+    sh:G.shots.slice(0,90).map(s=>[s.nid||(s.nid=n.sid=(n.sid||0)+1),s.kind,r1(s.x),r1(s.y),Math.round(s.vx),Math.round(s.vy),r1(s.r),s.own,s.look||0,r1(s.ph||0)]),
+    sw:G.swings.slice(0,30).map(w=>[w.kind,r3(w.a),r3(w.t),w.max,w.range,w.p.i,r3(w.span||0),w.w||0]),
+    pk:G.picks.slice(0,20).map(p=>[p.tp,Math.round(p.x),Math.round(p.y),r3(p.t),Math.round(p.R||0),p.gb?1:0]),
+    sc:G.score,rd:G.round,fz:r3(Math.max(0,G.freeze)),q:r3(G.shake),z:zs,f:fs,e:n.ev});
+  n.ev=[];
+}
+/* guest: spracuje stav od hosta */
+function netSnap(d){
+  const n=NET,A=v=>Array.isArray(v)?v:[],X=v=>nnum(v,-200,MW+200),Y=v=>nnum(v,-200,MH+200);if(G.state==='over')return;
+  const st=d.n>n.rn;
+  if(st&&A(d.p).length===2&&d.p.every(p=>Array.isArray(p)&&p.length===NET_PF.length)){n.rn=+d.n;
+    const s={T:nnum(d.T,0,1e9),a:nnum(d.a,0,1e9),p:d.p.map(v=>{const o={};NET_PF.forEach((k,i)=>o[k]=nnum(v[i],-5000,5000));o.x=X(o.x);o.y=Y(o.y);o.hp=nnum(o.hp,0,20);o.max=nnum(o.max,1,20);o.jmax=o.jmax||.38;o.face=o.face<0?-1:1;o.moving=!!o.moving;o.alive=!!o.alive;return o}),
+      sh:new Map(A(d.sh).slice(0,90).filter(Array.isArray).map(v=>[+v[0],{kind:String(v[1]),x:X(v[2]),y:Y(v[3]),vx:nnum(v[4],-900,900),vy:nnum(v[5],-900,900),r:nnum(v[6],1,40),own:v[7]?1:0,look:v[8]==='pebble'?v[8]:0,ph:nnum(v[9],0,9)}]))};
+    G.swings=A(d.sw).slice(0,30).filter(v=>Array.isArray(v)&&(v[0]!=='melee'||(has(WEAPONS,v[7])&&!WEAPONS[v[7]].ok))).map(v=>({kind:v[0]==='arm'||v[0]==='whip'?v[0]:'melee',a:nnum(v[1],-9,9),t:nnum(v[2],0,1),max:nnum(v[3],.05,1),range:nnum(v[4],1,600),p:G.ps[v[5]?1:0],span:nnum(v[6],0,4),w:v[7]}));
+    G.picks=A(d.pk).slice(0,20).filter(v=>Array.isArray(v)&&NET_PICKS.includes(v[0])).map(v=>({tp:v[0],x:X(v[1]),y:Y(v[2]),t:nnum(v[3],0,99),R:nnum(v[4],0,400),gb:v[5]}));
+    G.score=[0,1].map(i=>nnum(A(d.sc)[i],0,2));G.round=nnum(d.rd,1,3);G.freeze=nnum(d.fz,0,5);G.shake=nnum(d.q,0,.4);
+    const o=nowS()-s.T;n.off=n.off==null||o<n.off||o>n.off+1?o:n.off+(o-n.off)*.02;
+    n.buf.push(s);if(n.buf.length>40)n.buf.shift();n.hist=n.hist.filter(h=>h.n>s.a)}
+  for(const z of A(d.z).slice(0,20))if(Array.isArray(z)){G.zaps=G.zaps||[];G.zaps.push({x1:X(z[0]),y1:Y(z[1]),x2:X(z[2]),y2:Y(z[3]),t:.3})}
+  for(const f of A(d.f).slice(0,10))if(Array.isArray(f)&&has(NET_TXT,f[2]))ftxt(X(f[0]),Y(f[1]),NET_TXT[f[2]]);
+  for(const e of A(d.e).slice(0,80)){if(!Array.isArray(e))continue;
+    if(e[0]==='s'){if(typeof e[1]==='string'&&has(S,e[1]))S[e[1]]()}
+    else if(e[0]==='p')poof(X(e[1]),Y(e[2]),nnum(e[3],1,40),!!e[4]);
+    else if(e[0]==='n')notes(X(e[1]),Y(e[2]));
+    else if(e[0]==='r')ring(X(e[1]),Y(e[2]),/^#[0-9a-f]{6}$/i.test(e[3])?e[3]:'#fff7d6',nnum(e[4],1,40),nnum(e[5],10,400));
+    else if(e[0]==='b')netPhase(e[1],e[2]?1:0)}
+}
+function netMove(p,mx,my,dt){const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}const sp=HEROES[p.id].speed*(p.boost>0?1.4:1)*.9*(p.slow?.5:1),dec=Math.pow(.004,dt);
+  p.x+=(mx*sp+p.kx)*dt;p.y+=(my*sp+p.ky)*dt;p.kx*=dec;p.ky*=dec;pushOut(p);p.x=clamp(p.x,B.x0,B.x1);p.y=clamp(p.y,B.y0,B.y1)}
+/* guest: plynulý pohyb medzi správami, vlastný hrdina reaguje hneď */
+function netGuest(dt){
+  const n=NET,me=G.me,op=G.ps[1-G.my];G.t+=dt;G.shake=Math.max(0,G.shake-dt);stepParts(dt);
+  for(const w of G.swings)w.t-=dt;G.swings=G.swings.filter(w=>w.t>0);for(const p of G.picks)p.t+=dt;
+  let[mx,my]=meMove();{const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}}
+  const fire=!!(mouse.down||keys.Space||touchFire),t=nowS();n.inN=(n.inN||0)+1;
+  if(t-n.st>.014){n.st=t;netTx({t:'i',m:n.m,n:n.inN,x:r3(mx),y:r3(my),f:fire?1:0,k:n.spell})}
+  n.hist.push({n:n.inN,mx,my,dt});if(n.hist.length>90)n.hist.shift();
+  const buf=n.buf;if(!buf.length)return;
+  const rt=t-n.off-NET_LAG;while(buf.length>2&&buf[1].T<=rt)buf.shift();
+  const a=buf[0],b=buf[1]&&a.T<=rt?buf[1]:null,f=b?clamp((rt-a.T)/Math.max(.001,b.T-a.T),0,1):0,cur=b&&f>.5?b:a,lat=buf[buf.length-1],ex=b?clamp(rt-b.T,0,.1):0;
+  const mix=i=>{const u=a.p[i],v=b?b.p[i]:u,far=Math.hypot(v.x-u.x,v.y-u.y)>90;return far?[cur.p[i].x,cur.p[i].y]:[u.x+(v.x-u.x)*f,u.y+(v.y-u.y)*f]};
+  Object.assign(op,cur.p[1-G.my]);[op.x,op.y]=mix(1-G.my);
+  const ox=me.x,oy=me.y,sv=lat.p[G.my];Object.assign(me,sv);
+  if(!sv.alive||sv.jump>0||sv.charge>0||sv.trap>0||G.freeze>0){[me.x,me.y]=mix(G.my)}
+  else{for(const h of n.hist)netMove(me,h.mx,h.my,h.dt);
+    const gx=me.x,gy=me.y;if(Math.hypot(gx-ox,gy-oy)<110){me.x=ox;me.y=oy;me.kx=me.ky=0;netMove(me,mx,my,dt);const k=Math.min(1,dt*12);me.x+=(gx-me.x)*k;me.y+=(gy-me.y)*k}
+    me.moving=Math.hypot(mx,my)>.15;if(Math.abs(mx)>.1)me.face=mx>0?1:-1}
+  for(const p of G.ps)p.onT=tileAt(p);
+  G.shots=[];const src=b||a;for(const[id,s]of src.sh){const o=a.sh.get(id),q={...s};if(b){if(o){q.x=o.x+(s.x-o.x)*f;q.y=o.y+(s.y-o.y)*f}else{q.x-=s.vx*(b.T-a.T)*(1-f);q.y-=s.vy*(b.T-a.T)*(1-f)}q.x+=s.vx*ex;q.y+=s.vy*ex}G.shots.push(q)}
+}
+function netHud(){
+  const me=G.me,op=G.ps[1-G.my],sz=W<700?17:22;heartsRow(me,24,1,TCOL[me.team],sz);heartsRow(op,W-24,-1,TCOL[op.team],sz);
+  txt('Ty',20,54,16,'#fff','left',TCOL[me.team]);txt('Kamarát',W-20,54,16,'#fff','right',TCOL[op.team]);
+  txt('Kolo '+G.round,W/2,20,W<700?15:20);txt(G.score[G.my]+' : '+G.score[1-G.my],W/2,48,26,'#fff6b0');
+  if(op.alive)offArrow(op.x,op.y,TCOL[op.team],14);
+  if(NET&&NET.conn&&G.state==='play'&&nowS()-NET.seen>1.5)txt('Slabé spojenie, čakám…',W/2,84,18,'#fff6b0');
+  meButtons(me,W/2+20,H-30);if(!touchMode)txt('WASD alebo šípky · útočí sa samo · E kúzlo',16,H-18,14,'#fff','left','rgba(74,34,56,.7)');
+  drawJoys();drawBanner();
+}
+document.addEventListener('visibilitychange',()=>{const n=NET;if(!n)return;
+  if(n.conn){n.seen=nowS();netTx({t:'vis',h:document.hidden?1:0})}else if(!document.hidden)netRejoin(n,true)});
+addEventListener('pagehide',()=>netTx({t:'bye'}));
+
+/* --- tlačidlá --- */
+$('b-dnet').onclick=()=>{S.click();netOpen()};
+$('b-nhost').onclick=()=>{audio();S.click();netHost()};
+$('netf').onsubmit=e=>{e.preventDefault();audio();S.click();const v=$('neti').value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('neti').value=v;$('neti').blur();if(v.length!==NET_LEN){netMsg('Kód má '+NET_LEN+' znakov, napríklad K7RMB.',true);return}netJoin(v)};
+$('b-nback').onclick=()=>{S.click();if(NET){netClose();$('n-set').hidden=false;$('n-wait').hidden=true;netMsg('')}else showTitle()};
+const netLink=()=>NET_HOME+'#duel='+(NET&&NET.code||'');
+$('b-ncopy').onclick=()=>{S.click();const l=netLink(),ok=()=>netMsg('Odkaz je skopírovaný. Pošli ho kamarátovi a nechaj túto stránku otvorenú.'),no=()=>netMsg('Odkaz pre kamaráta: '+l);try{navigator.clipboard.writeText(l).then(ok,no)}catch(e){no()}};
+$('b-nshare').hidden=!navigator.share;$('b-nshare').onclick=()=>{S.click();navigator.share({title:'Debaboble',text:'Poď so mnou do súboja v hre Debaboble!',url:netLink()}).catch(()=>{})};
+function netFromLink(){const m=/^#duel=([a-z0-9]{5})$/i.exec(location.hash);if(!m)return false;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}netOpen(m[1].toUpperCase());return true}
+addEventListener('hashchange',()=>{if(!G&&!NET){if(intro){intro=null;$('skip').hidden=true}netFromLink()}});
+
 /* ---------- SLUČKA ---------- */
 function fit(){
   const st=$('stage'),full=document.body.classList.contains('playing')&&touchMode&&innerWidth>innerHeight,pad=full?0:innerHeight<560?12:24,bw=st.clientWidth-pad,bh=st.clientHeight-pad/2;
@@ -2624,12 +2859,12 @@ let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;menuT+=dt;
   padPoll();
   if(intro){intro.t+=dt;introSounds();if(intro.t>=INTRO_LEN)endIntro()}
-  else if(G&&G.state==='play'){(G.kind==='hide'?updateHide:G.arena?updateArena:updateStory)(dt);if(G){tether();camUpdate(dt)}}
+  else if(G&&G.state==='play'){(G.net==='guest'?netGuest:G.kind==='hide'?updateHide:G.arena?updateArena:updateStory)(dt);if(G){tether();camUpdate(dt);netSend()}}
   if(!$('s-ward').hidden)wdPreview();
   $('tutskip').hidden=!(G&&G.tut&&G.tut.s<4&&G.state==='play');
   draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-startIntro();
+netFromLink()||startIntro();
 }
 </script>
 </body>
