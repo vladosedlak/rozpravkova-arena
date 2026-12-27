@@ -14,6 +14,13 @@
 <meta property="og:title" content="Debaboble – rozprávková bojovka pre deti">
 <meta property="og:description" content="Vyber si rozprávkového hrdinu a zbraň a poraz vlka, ježibabu aj draka. Zadarmo v prehliadači, aj na mobile.">
 <meta property="og:url" content="https://vladosedlak.github.io/rozpravkova-arena/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ffd3da">
+<meta name="apple-mobile-web-app-title" content="Debaboble">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="twitter:card" content="summary">
 <meta name="claude:search" content="Debaboble je jednoduchá a milá bojovka do prehliadača s pohľadom zhora pre deti. Hráč si vyberie rozprávkového hrdinu (Červená čiapočka s košíkom, Janko Hraško s prakom, Kocúr v čižmách, Rapunzel, Snehulienka, Janíčko, Valibuk) a prechádza 20 levelov na piatich mapách s bossmi ako vlk, ježibaba a drak. Má aj režim Posledný hrdina (sólo, duo, trio s počítačovými hráčmi), súboj 1 v 1, Dielňu na vylepšovanie zbraní, úvodnú animáciu, hudbu a dotykové ovládanie pre mobil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -78,7 +85,7 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(74,34,56,.22)
 #wd-cv{width:180px;height:180px;border-radius:20px;background:var(--pick)}
 #wd-buy[hidden]{display:none}.big:disabled{opacity:.5;cursor:default}
 #wd-hats .opt,#wd-cols .opt{width:104px}#wd-hats canvas{background:#d9efc6;border-radius:12px;margin-bottom:3px}.mini .lock canvas{opacity:.8}
-.row[hidden],.p2box[hidden],.opt[hidden]{display:none}
+.row[hidden],.p2box[hidden],.help[hidden],.opt[hidden]{display:none}
 .okform{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:start;text-align:left;margin:10px 0}
 .okph{display:flex;flex-direction:column;align-items:center;gap:8px}
 #ok-cv{width:180px;height:180px;border-radius:20px;touch-action:none;cursor:grab;background:#f6ece2}
@@ -144,7 +151,8 @@ body.touch.playing header{display:none}
       <button class="big alt" id="b-quiz">Kvíz</button>
       <p class="help" id="dly"></p>
       <form class="code" id="codef" autocomplete="off"><input id="codei" placeholder="Tajný kód" maxlength="30" aria-label="Tajný kód"><button class="opt" type="submit">Potvrdiť</button><span id="codem"></span></form>
-      <p class="help"><span id="tot"></span> <button class="opt" id="b-intro">Pozrieť úvod</button> <button class="opt" id="b-tut">Ako sa hrá</button></p>
+      <p class="help"><span id="tot"></span> <button class="opt" id="b-intro">Pozrieť úvod</button> <button class="opt" id="b-tut">Ako sa hrá</button> <button class="opt" id="b-inst" hidden>Nainštalovať hru</button></p>
+      <p class="help" id="inst-m" hidden></p>
     </section>
     <section class="scr" id="s-levels" hidden>
       <h2>Príbeh</h2>
@@ -2589,6 +2597,19 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{const p=pos(e);let used=false;for(const j of joys)if(j&&e.pointerId===j.id){j.x=p.x;j.y=p.y;used=true}if(!used){mouse.x=p.x;mouse.y=p.y}});
 const up=e=>{for(let i=0;i<2;i++)if(joys[i]&&joys[i].id===e.pointerId)joys[i]=null;const b=holds.get(e.pointerId);if(b){b.act(false);holds.delete(e.pointerId)}if(e.pointerType==='mouse')mouse.down=false};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+/* ---------- INŠTALÁCIA A HRANIE BEZ INTERNETU ---------- */
+const webHome=/\.github\.io$/.test(location.hostname)||location.hostname==='localhost';
+if(webHome&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const isApp=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('b-inst').hidden=false});
+addEventListener('appinstalled',()=>{instEv=null;$('b-inst').hidden=true;toast('Hra je nainštalovaná. Nájdeš ju na ploche.')});
+if(webHome&&isIOS&&!isApp())$('b-inst').hidden=false;
+$('b-inst').onclick=async()=>{S.click();
+  if(instEv){const e=instEv;instEv=null;e.prompt();const r=await e.userChoice;if(r.outcome==='accepted')$('b-inst').hidden=true;else instEv=e;return}
+  const m=$('inst-m');m.hidden=!m.hidden;m.textContent='Na iPhone a iPade: ťukni dole alebo hore na tlačidlo Zdieľať a vyber „Pridať na plochu“. Hra potom funguje aj bez internetu. Pozor, hra na ploche má vlastné hviezdičky a začína od nuly.'};
 
 /* ---------- SLUČKA ---------- */
 function fit(){
