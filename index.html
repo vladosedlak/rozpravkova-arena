@@ -581,7 +581,7 @@ function smile(c,x,y,r){c.strokeStyle='#3a2230';c.lineWidth=1.4;c.lineCap='round
 let bare=null;/* id klobúčika, ktorý má práve kreslený hrdina */
 function drawHero(c,id,x,y,s,t,face,moving,look){
   if(look===undefined)look=ward.wear[id];
-  bare=look&&has(HATS,look.h)?look.h:null;const m=look&&has(COLS,look.c)?tintMap(id,look.c,t):null;
+  bare=look&&hasKey(HATS,look.h)?look.h:null;const m=look&&hasKey(COLS,look.c)?tintMap(id,look.c,t):null;
   if(m){tintCtx.r=c;tintCtx.m=m;c=tintCtx}
   drawHeroBase(c,id,x,y,s,t,face,moving);bare=null;
 }
@@ -959,7 +959,7 @@ function drawObs(c,o,k){
   else if(k==='ice'){c.fillStyle='#bfe4fa';c.beginPath();for(let k2=0;k2<6;k2++){const a=k2/6*TAU+.3,rr=k2%2?r:r*.75;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();tri(c,x-r*.3,y-r*.2,x,y-r*.6,x+r*.1,y-r*.1,'rgba(255,255,255,.7)')}
 }
 /* ---------- ŠATNÍK: klobúčiky a farby ---------- */
-const has=(o,k)=>k!=null&&Object.prototype.hasOwnProperty.call(o,k);
+const hasKey=(o,k)=>k!=null&&Object.prototype.hasOwnProperty.call(o,k);
 const HATS={
   party:{name:'Oslavná čiapočka',cost:40},chef:{name:'Kuchárska čapica',cost:60},bunny:{name:'Zajačie uši',cost:80},wreath:{name:'Kvetinový venček',cost:80},
   winter:{name:'Čiapka s brmbolcom',cost:100},pirate:{name:'Pirátsky klobúk',cost:140},top:{name:'Cylinder',cost:160},wizard:{name:'Čarodejný klobúk',cost:200},
@@ -1434,9 +1434,9 @@ function meMove(){let mx=0,my=0;
 const pads=[0,1].map(()=>({mv:[0,0],aim:null,fire:false}));
 let padPrev={},padUsed=false,padNav=0,padN=0;
 const padOn=()=>padUsed;
-const twoP=()=>!!G&&(G.kind==='duel'||G.kind==='hide'||!!G.coop);
+const twoP=()=>!!G&&!G.net&&(/* G.net: každý na svojom zariadení */G.kind==='duel'||G.kind==='hide'||!!G.coop);
 function padUse(on){if(padUsed===on)return;padUsed=on;document.body.classList.toggle('pad',on)}
-function padHero(i){if(!G)return null;return G.kind==='duel'||G.kind==='hide'?G.ps[i]:G.coop?(G.arena?G.ps:G.heroes).find(p=>p.ctrl===(i?'p2':'p1')):G.arena?G.me:G.hero}
+function padHero(i){if(!G)return null;if(G.net)return G.me;return G.kind==='duel'||G.kind==='hide'?G.ps[i]:G.coop?(G.arena?G.ps:G.heroes).find(p=>p.ctrl===(i?'p2':'p1')):G.arena?G.me:G.hero}
 function padRead(){let L=[];try{L=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(g=>g&&g.connected&&g.buttons.length>5)}catch(e){}return L}
 function padPoll(){
   const L=padRead();padN=L.length;for(const q of pads){q.mv=[0,0];q.aim=null;q.want=false}
@@ -2262,7 +2262,7 @@ function drawFighter(p,t,col){
   const jy=p.jump>0?-Math.sin((1-p.jump/p.jmax)*Math.PI)*34:0;
   if(p.inv>0&&p.jump<=0&&Math.sin(t*30)>0)ctx.globalAlpha=.45;
   if(p.charge>0)drawHorse(p.x,p.y+10,t,p.face);
-  drawHero(ctx,p.id,p.x,p.y+jy-(p.charge>0?14:0),1.25,t,p.face,p.moving,p.ctrl==='bot'?null:p.look);ctx.globalAlpha=1;
+  drawHero(ctx,p.id,p.x,p.y+jy-(p.charge>0?14:0),1.25,t,p.face,p.moving,p.ctrl==='bot'||p.ctrl==='net'?null:p.look);ctx.globalAlpha=1;
   if(p.swallow>0){const sx=p.x+Math.cos(p.swA||0)*64,sy=p.y-8+Math.sin(p.swA||0)*42,f=Math.sin(t*30)*4,fc=Math.cos(p.swA||0)<0?1:-1;ctx.save();ctx.translate(sx,sy);ctx.scale(fc,1);ell(ctx,0,0,9,4.5,'#2f3a6a');ell(ctx,2,1.5,5,2.6,'#fff');tri(ctx,-8,0,-15,-4,-13,2,'#2f3a6a');tri(ctx,-8,0,-15,4,-13,0,'#2f3a6a');ell(ctx,-1,-3-f,7,2.4,'#3a4680',-.5);circ(ctx,6,-1,3.5,'#2f3a6a');circ(ctx,7,-2,.9,'#fff');tri(ctx,9,-1,12,0,9,1,'#f29f4b');circ(ctx,6.5,1.5,1.3,'#e8434b');ctx.restore()}
   if(p.shield>0){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.fillStyle='rgba(220,210,255,.25)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y-4+jy,30,0,TAU);ctx.fill();ctx.stroke();starPath(ctx,p.x+20*Math.cos(t*4),p.y-4+jy+20*Math.sin(t*4),5,t);ctx.fillStyle='#fff';ctx.fill()}
   if(p.trap>0){ctx.fillStyle='rgba(170,215,255,.35)';ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y-4,26,0,TAU);ctx.fill();ctx.stroke()}
