@@ -100,6 +100,7 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(74,34,56,.22)
 .lvl:disabled{opacity:.45;cursor:default}
 .lvl.done b::after{content:' ✓';color:#3c9a5f}
 #skip{position:absolute;right:28px;bottom:28px;z-index:3}
+body.pad .scr button:focus{outline:4px solid var(--acc);outline-offset:3px}
 #note{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;pointer-events:none;max-width:92%;background:#fff6b0;color:#4a2238;border:3px solid #e6a817;border-radius:16px;padding:8px 18px;font-weight:600;font-size:18px;text-align:center}
 #note[hidden]{display:none}
 #album .pick canvas{width:80px;height:80px}.bdg:not(.on){opacity:.85}.bdg .ok{color:#3c9a5f;font-weight:600}.pbar{width:100%;max-width:110px;height:8px;border-radius:9px;background:rgba(74,34,56,.15);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc)}
@@ -292,6 +293,7 @@ body.touch.playing header{display:none}
     <section class="scr" id="s-pause" hidden>
       <h2>Pauza</h2>
       <p>Oddýchni si, zlobivci počkajú.</p>
+      <p class="help">Ovládač: ľavá páčka pohyb, A útok, X kúzlo, Start pauza. Keď hrajú dvaja a ovládač je jeden, patrí Hráčovi 2.</p>
       <button class="big" id="b-cont">Pokračovať</button>
       <button class="big alt" id="b-menu1">Do menu</button>
     </section>
@@ -1413,13 +1415,59 @@ function aimAt(p,t){if(!t)return;const ax=t.x-p.x,ay=t.y-p.y,l=Math.hypot(ax,ay)
 
 /* ---------- OVLÁDANIE: vstupy ---------- */
 const keys={},mouse={x:W/2,y:H/2,down:false},joys=[null,null];let touchFire=false,tbtn=[];const holds=new Map();
-function joyVec(i){const j=joys[i];if(!j)return[0,0];let x=(j.x-j.ox)/50,y=(j.y-j.oy)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}return[x,y]}
+function joyVec(i){const j=joys[i];if(!j)return pads[i].mv;let x=(j.x-j.ox)/50,y=(j.y-j.oy)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}return[x,y]}
 function meMove(){let mx=0,my=0;
   if(keys.KeyA||keys.ArrowLeft)mx--;if(keys.KeyD||keys.ArrowRight)mx++;if(keys.KeyW||keys.ArrowUp)my--;if(keys.KeyS||keys.ArrowDown)my++;
   const[jx,jy]=joyVec(0);return[mx+jx,my+jy]}
 
 /* ---------- OVLÁDAČ ---------- */
-const padOn=()=>false;
+/* pads[0] patrí Hráčovi 1, pads[1] Hráčovi 2. Pri hre dvoch s jedným ovládačom ho má Hráč 2 a Hráč 1 zostáva na klávesnici. */
+const pads=[0,1].map(()=>({mv:[0,0],aim:null,fire:false}));
+let padPrev={},padUsed=false,padNav=0,padN=0;
+const padOn=()=>padUsed;
+const twoP=()=>!!G&&(G.kind==='duel'||G.kind==='hide'||!!G.coop);
+function padUse(on){if(padUsed===on)return;padUsed=on;document.body.classList.toggle('pad',on)}
+function padHero(i){if(!G)return null;return G.kind==='duel'||G.kind==='hide'?G.ps[i]:G.coop?(G.arena?G.ps:G.heroes).find(p=>p.ctrl===(i?'p2':'p1')):G.arena?G.me:G.hero}
+function padRead(){let L=[];try{L=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(g=>g&&g.connected&&g.buttons.length>5)}catch(e){}return L}
+function padPoll(){
+  const L=padRead();padN=L.length;for(const q of pads){q.mv=[0,0];q.aim=null;q.want=false}
+  L.slice(0,2).forEach((g,n)=>{
+    const pr=padPrev[g.index]||[],b=g.buttons.map(o=>o.pressed||o.value>.5),dz=v=>Math.abs(v)<.22?0:v,ax=g.axes.map(v=>dz(v||0)),hit=k=>b[k]&&!pr[k];padPrev[g.index]=b;
+    let mx=ax[0]||0,my=ax[1]||0;if(b[14])mx=-1;if(b[15])mx=1;if(b[12])my=-1;if(b[13])my=1;
+    if(b.some(Boolean)||mx||my||ax[2]||ax[3])padUse(true);
+    if(b.some((v,k)=>v&&!pr[k]))audio();
+    if(intro){if(b.some((v,k)=>v&&!pr[k]))endIntro();return}
+    if(G&&G.state==='play'){
+      const i=twoP()?(L.length===1?1:n):0,q=pads[i],p=padHero(i);if(!twoP()&&n)return;
+      q.mv=[mx,my];if(Math.hypot(ax[2]||0,ax[3]||0)>.4)q.aim=[ax[2]||0,ax[3]||0];
+      q.want=!!(b[0]||b[7]||b[5]||q.aim);
+      if((hit(2)||hit(1)||hit(6))&&p)ability(p);
+      if(G.kind==='hide'){if(hit(3))hideMorph(i);if(hit(4))hideBlank(i)}
+      if(hit(9)){pause();return}
+      if(G.tut&&hit(8))tutSkip();return}
+    if(G&&G.state==='pause'&&(hit(9)||hit(1))){resume();return}
+    if(!G||G.state!=='play'){const dir=Math.abs(mx)>.5||Math.abs(my)>.5;
+      if(!dir)padNav=n===0||L.length===1?0:padNav;else if(menuT>padNav){padNav=menuT+(padNav?.17:.38);padMove(Math.abs(mx)>Math.abs(my)?Math.sign(mx):0,Math.abs(mx)>Math.abs(my)?0:Math.sign(my))}
+      if(hit(0))padClick();else if(hit(1))padBack();else if(hit(9)){const s=padScr(),b=s&&['b-go','b-shgo','b-dgo','b-hgo','b-again'].map($).find(b=>b&&s.contains(b)&&b.offsetParent);if(b)b.click()}}
+  });
+  /* útok ide cez rovnaké klávesy ako na klávesnici, preto platí vo všetkých hrách */
+  pads.forEach((q,i)=>{if(q.want!==q.fire){q.fire=q.want;keys[i?'Enter':'Space']=q.want}});
+}
+const padScr=()=>{const s=scrs.find(s=>!$(s).hidden);return s?$(s):null};
+const padBtns=s=>[...s.querySelectorAll('button:not(:disabled)')].filter(b=>b.offsetParent);
+const mid=e=>{const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height}};
+function padFocus(b){if(b){b.focus({preventScroll:true});b.scrollIntoView({block:'nearest'})}}
+function padMove(dx,dy){const s=padScr();if(!s)return;const L=padBtns(s),c=document.activeElement;if(!L.includes(c)){padFocus(L[0]);return}
+  const m=mid(c);let best=null,bd=1e9;for(const b of L){if(b===c)continue;const q=mid(b),al=(q.x-m.x)*dx+(q.y-m.y)*dy;if(al<6)continue;
+    const gap=dy?Math.max(0,Math.abs(q.x-m.x)-(q.w+m.w)/2):Math.max(0,Math.abs(q.y-m.y)-(q.h+m.h)/2),off=dy?Math.abs(q.x-m.x):Math.abs(q.y-m.y),d=al+gap*4+off*(dy?.4:2.5);if(d<bd){bd=d;best=b}}
+  if(best)padFocus(best);else s.scrollBy(dx*80,dy*120)}
+function padClick(){const s=padScr();if(!s)return;const c=document.activeElement;if(!padBtns(s).includes(c)){padFocus(padBtns(s)[0]);return}
+  const m=mid(c);c.click();const s2=padScr();if(s2&&s2===s&&!padBtns(s).includes(document.activeElement)){/* obrazovka sa prekreslila: vráť sa na to isté miesto */
+    let best=null,bd=1e9;for(const b of padBtns(s)){const q=mid(b),d=Math.hypot(q.x-m.x,q.y-m.y);if(d<bd){bd=d;best=b}}padFocus(best)}}
+function padBack(){const s=padScr();if(!s)return;const b=['b-lback','b-back','b-shback','b-sback','b-wback','b-alback','b-hback','b-okback','b-qback','b-dback','b-menu2'].map($).find(b=>b&&b.offsetParent&&s.contains(b));if(b)b.click()}
+addEventListener('gamepadconnected',()=>toast('Ovládač je pripojený. A: útok, X: kúzlo, Start: pauza'));
+addEventListener('gamepaddisconnected',()=>{padUse(false);pause()});
+addEventListener('keydown',()=>padUse(false),true);addEventListener('pointerdown',()=>padUse(false),true);
 
 /* ---------- PRÍBEH (vlny) ---------- */
 function startEndless(){const map=pickMap==='random'?Object.keys(MAPS)[Math.random()*Object.keys(MAPS).length|0]:pickMap;pickHero=showHero;startLevel(0,{name:'Nekonečné vlny',map,waves:Infinity,mix:map==='more'?['meduza','krab','rybka','sliz','skriatok','duch']:['wolf','mice','hrib','vrana','sliz','skriatok','duch','snehuliak','jezko'],boss:null})}
@@ -1521,13 +1569,14 @@ function updateStory(dt){
   const live=G.enemies.filter(e=>!e.dead&&e.born<=0);
   for(const hh of G.heroes){
     if(!hh.alive){hh.down-=dt;if(hh.down<=0&&G.heroes.some(o=>o.alive)){hh.alive=true;hh.hp=Math.ceil(hh.max/2);hh.inv=2.5;poof(hh.x,hh.y,16);S.refill()}continue}
-    let mx,my;const me=hh.ctrl==='me',manual=me&&!(helper||touchMode),k=DK[hh.ci||0];
+    let mx,my;const me=hh.ctrl==='me',manual=me&&!(helper||touchMode||padOn()),k=DK[hh.ci||0];
     if(me)[mx,my]=meMove();else{mx=(keys[k.r]?1:0)-(keys[k.l]?1:0);my=(keys[k.d]?1:0)-(keys[k.u]?1:0);const[jx,jy]=joyVec(hh.ci);mx+=jx;my+=jy}
     if(Math.abs(mx)>.1)hh.face=mx>0?1:-1;
     moveF(hh,mx,my,dt,G.up.speed);
     const tg=nearest(hh,live,manual?440:2000);
     if(!manual){if(tg)aimAt(hh,tg);else{hh.ax=hh.lmx;hh.ay=hh.lmy;const l=Math.hypot(hh.ax,hh.ay)||1;hh.ax/=l;hh.ay/=l}}
     else{const ax=mouse.x+(G.cam?G.cam.x:0)-hh.x,ay=mouse.y+(G.cam?G.cam.y:0)-hh.y,l=Math.hypot(ax,ay)||1;hh.ax=ax/l;hh.ay=ay/l}
+    {const pa=pads[hh.ci||0].aim;if(pa){const l=Math.hypot(pa[0],pa[1]);hh.ax=pa[0]/l;hh.ay=pa[1]/l}}
     if(!hh.moving&&tg&&!manual)hh.face=hh.ax>0?1:-1;
     const fire=me?((helper&&tg)||mouse.down||keys.Space||touchFire):(((helper||touchMode)&&tg)||keys[k.a]||keys[k.a2]||(k.c&&(capsOn()||keys.Digit1||keys.Numpad1)));
     if(fire&&hh.cd<=0&&hh.jump<=0&&hh.trap<=0&&G.winT<=0)attack(hh);
@@ -2346,7 +2395,7 @@ function hud(){
 }
 function meButtons(p){
   if(touchMode){tButton(W-80,H-84,50,'Útok',v=>{touchFire=v},true);abilBtn(p,W-196,H-60,38,'Kúzlo');tbtn.push({x:W-196,y:H-60,r:38,act:()=>ability(p)});tButton(W-150,26,20,'II',pause)}
-  else abilBtn(p,W-50,H-50,30,'E');
+  else abilBtn(p,W-50,H-50,30,padOn()?'X':'E');
 }
 function arenaHud(){
   if(G.kind==='duel'){
@@ -2551,6 +2600,7 @@ function fit(){
 const ro=new ResizeObserver(fit);ro.observe($('stage'));fit();
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;menuT+=dt;
+  padPoll();
   if(intro){intro.t+=dt;introSounds();if(intro.t>=INTRO_LEN)endIntro()}
   else if(G&&G.state==='play'){(G.kind==='hide'?updateHide:G.arena?updateArena:updateStory)(dt);if(G){tether();camUpdate(dt)}}
   if(!$('s-ward').hidden)wdPreview();
