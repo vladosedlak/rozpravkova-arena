@@ -81,8 +81,9 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(74,34,56,.22)
 .pl .help{margin:4px 0 0}
 @media(max-width:600px){.duo{grid-template-columns:minmax(0,1fr)}}
 
-.wdtop{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 18px;margin:6px 0}.wdtop>div{max-width:300px;flex:1 1 220px}
+.wdtop{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 18px;margin:6px 0;position:sticky;top:-22px;z-index:2;background:var(--card);padding:6px 0}.wdtop>div{max-width:300px;flex:1 1 160px}
 #wd-cv{width:180px;height:180px;border-radius:20px;background:var(--pick)}
+@media(max-width:600px),(max-height:620px){.scr .wdtop{flex-wrap:nowrap;top:-14px}.scr #wd-cv{width:104px;height:104px;flex:none}#wd-buy{font-size:16px;padding:6px 14px;min-height:44px}#wd-m{font-size:14px;margin:0;line-height:1.3}}
 #wd-buy[hidden]{display:none}.big:disabled{opacity:.5;cursor:default}
 #wd-hats .opt,#wd-cols .opt{width:104px}#wd-hats canvas{background:#d9efc6;border-radius:12px;margin-bottom:3px}.mini .lock canvas{opacity:.8}
 .row[hidden],.p2box[hidden],.help[hidden],.opt[hidden]{display:none}
@@ -110,7 +111,7 @@ canvas#cv{display:block;border-radius:22px;box-shadow:0 8px 0 rgba(74,34,56,.22)
 body.pad .scr button:focus{outline:4px solid var(--acc);outline-offset:3px}
 #note{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;pointer-events:none;max-width:92%;background:#fff6b0;color:#4a2238;border:3px solid #e6a817;border-radius:16px;padding:8px 18px;font-weight:600;font-size:18px;text-align:center}
 #note[hidden]{display:none}
-#album .pick canvas{width:80px;height:80px}.bdg:not(.on){opacity:.85}.bdg .ok{color:#3c9a5f;font-weight:600}.pbar{width:100%;max-width:110px;height:8px;border-radius:9px;background:rgba(74,34,56,.15);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc)}
+#album{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}#album .pick canvas{width:80px;height:80px}.bdg:not(.on){opacity:.85}.bdg .ok{color:#3c9a5f;font-weight:600}.pbar{width:100%;max-width:110px;height:8px;border-radius:9px;background:rgba(74,34,56,.15);overflow:hidden}.pbar i{display:block;height:100%;background:var(--acc)}
 #tutskip{position:absolute;left:50%;transform:translateX(-50%);bottom:26px;z-index:3;background:var(--card)}
 #b-story.first{animation:first 1.2s ease-in-out infinite}@keyframes first{50%{box-shadow:0 5px 0 #a8262f,0 0 0 9px var(--sun)}}
 #skip[hidden],#tutskip[hidden],#bf[hidden],#rot[hidden]{display:none}
@@ -2609,7 +2610,7 @@ addEventListener('appinstalled',()=>{instEv=null;$('b-inst').hidden=true;toast('
 if(webHome&&isIOS&&!isApp())$('b-inst').hidden=false;
 $('b-inst').onclick=async()=>{S.click();
   if(instEv){const e=instEv;instEv=null;e.prompt();const r=await e.userChoice;if(r.outcome==='accepted')$('b-inst').hidden=true;else instEv=e;return}
-  const m=$('inst-m');m.hidden=!m.hidden;m.textContent='Na iPhone a iPade: ťukni dole alebo hore na tlačidlo Zdieľať a vyber „Pridať na plochu“. Hra potom funguje aj bez internetu. Pozor, hra na ploche má vlastné hviezdičky a začína od nuly.'};
+  const m=$('inst-m');m.hidden=!m.hidden;m.textContent='Na iPhone a iPade: ťukni dole alebo hore na tlačidlo Zdieľať a vyber „Pridať na plochu“. Hra potom funguje aj bez internetu. Pozor, hra na ploche má vlastné hviezdičky a začína od nuly.';m.scrollIntoView({block:'nearest'})};
 
 /* ---------- SLUČKA ---------- */
 function fit(){
