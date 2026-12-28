@@ -1,0 +1,19 @@
+{
+  "name": "Debaboble – rozprávková bojovka",
+  "short_name": "Debaboble",
+  "description": "Detská rozprávková bojovka s pohľadom zhora. Funguje aj bez internetu.",
+  "lang": "sk",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffd3da",
+  "theme_color": "#ffd3da",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
